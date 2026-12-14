@@ -233,7 +233,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
         #print("S21 int is ", S21_int)
         #print("S21_2 int is ", S21_int2)
         mask = SNR > sigma
-        candidate_indices = np.where(SNR > 9)[0] 
+        candidate_indices = np.where(SNR > sigma)[0] 
         SNR_spectra = SNR.copy()
         Sint_spectra = S21_int2.copy()
         MHI_confusion = MHI.copy()
@@ -247,7 +247,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 SNR_confusion[j] = SNR_spectra[j]
                 if SNR_spectra[j]==0:
                     print("0 SNR prev was ", SNR[j], flush=True)
-                if (SNR_spectra[j] > 6) & confusion:
+                if (SNR_spectra[j] > sigma) & confusion:
                     #plt.figure()
                     #plt.plot(f, Sf, label='Detection', color='black', linestyle='-')
                     _, Sfarr = combined_spectra(MHI[j], W50_broad[j], z[j], ra[j], dec[j], RMS_Jy[j], faxis=f, trails=1)
