@@ -248,8 +248,8 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 if SNR_spectra[j]==0:
                     print("0 SNR prev was ", SNR[j], flush=True)
                 if (SNR_spectra[j] > sigma) & confusion:
-                    #plt.figure()
-                    #plt.plot(f, Sf, label='Detection', color='black', linestyle='-')
+                    # plt.figure()
+                    # plt.plot(f, Sf, label='Detection', color='black', linestyle='-')
                     _, Sfarr = combined_spectra(MHI[j], W50_broad[j], z[j], ra[j], dec[j], RMS_Jy[j], faxis=f, trails=1)
                     Sf_stack = np.asarray(Sfarr)
                     if Sf_stack.shape[0] != 0:
@@ -261,6 +261,8 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                         #print("f shape", f.shape)
                         SNR_confusion[j], _ = SNRint(f, final_spectra, z[j], W50[j], MHI[j], RMS_Jy[j], check=False)
                         MHI_confusion[j] = get_MHI_freq(f, final_spectra, z=z[j])
+                        #print("SNR before confusion", SNR_spectra[j])
+                        #print("SNR after confusion", SNR_confusion[j])
                         #SNR_confusion[j] = 
                         #print("Final SNR is ", finalSNR)
                         #print("first SNR was ", SNR_spectra[j])
@@ -280,8 +282,8 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 # print("W50 SNR was", SNR[j])
                 # print("SNR ratio ", SNR[j]/SNR_spectra[j])
 
-        mask_spectra = (SNR_spectra > sigma) 
-        mask = (SNR_confusion > sigma) 
+        mask_spectra = (SNR_spectra > 6) 
+        mask = (SNR_confusion > 6) 
         print("number of detections with spectra", catalog[:,mask].shape[1], flush=True)
         if save:
             np.save("5yr_z0p3to0p6_SpectraSNR_catalog.npy", np.asarray([MHI, D, z, SNR_spectra]))
@@ -360,7 +362,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=1, zmin=0, zmax=1, dec1=20, dec2=80, FluxCut=1,
+    MonteCarlo_HIMF_parallel(trials=1, zmin=0, zmax=1, dec1=20, dec2=80, FluxCut=1, sigma=6,
                              obs_year=5, Spectra=True, Plot=True, save=False, chooseHIMF=False, minW50=25, confusion=True)
     
     
