@@ -247,9 +247,9 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 SNR_confusion[j] = SNR_spectra[j]
                 if SNR_spectra[j]==0:
                     print("0 SNR prev was ", SNR[j], flush=True)
-                if (SNR_spectra[j] > 10) & confusion:
-                    plt.figure()
-                    plt.plot(f, Sf, label='Detection', color='black', linestyle='-')
+                if (SNR_spectra[j] > sigma) & confusion:
+                    #plt.figure()
+                    #plt.plot(f, Sf, label='Detection', color='black', linestyle='-')
                     _, Sfarr = combined_spectra(MHI[j], W50_broad[j], z[j], ra[j], dec[j], RMS_Jy[j], faxis=f, trails=1)
                     Sf_stack = np.asarray(Sfarr)
                     if Sf_stack.shape[0] != 0:
@@ -266,15 +266,15 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                         #print("first SNR was ", SNR_spectra[j])
                         #print("Final MHI is ", np.log10(finalMHI))
                         #print("First MHI is ", np.log10(MHI[j]))
-                        for k in np.arange(len(Sfarr)):
-                           plt.plot(f, Sfarr[k])
-                        plt.plot(f, stack_sum, label='Sum of Confused Sources', color='blue', linestyle=':')
-                        plt.plot(f, stack_sum+Sf, label='Detection + Confusion', color='black', linestyle='--')
-                        plt.title(f'log(MHI)={np.log10(MHI[j]):.2f}, MHI_conf={np.log10(MHI_confusion[j]):.2f}, z={z[j]:.1f}, D={D[j]:.0f} Mpc')
-                        plt.xlabel('Frequency (Hz)')
-                        plt.ylabel('Flux Density (Jy)')
-                    plt.legend()
-                    plt.show()
+                    #     for k in np.arange(len(Sfarr)):
+                    #        plt.plot(f, Sfarr[k])
+                    #     plt.plot(f, stack_sum, label='Sum of Confused Sources', color='blue', linestyle=':')
+                    #     plt.plot(f, stack_sum+Sf, label='Detection + Confusion', color='black', linestyle='--')
+                    #     plt.title(f'log(MHI)={np.log10(MHI[j]):.2f}, MHI_conf={np.log10(MHI_confusion[j]):.2f}, z={z[j]:.1f}, D={D[j]:.0f} Mpc')
+                    #     plt.xlabel('Frequency (Hz)')
+                    #     plt.ylabel('Flux Density (Jy)')
+                    # plt.legend()
+                    # plt.show()
 
                 # print("spectra SNR is ", SNR_spectra[j])
                 # print("W50 SNR was", SNR[j])
