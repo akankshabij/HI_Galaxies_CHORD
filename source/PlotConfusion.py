@@ -472,19 +472,21 @@ def calc_Mstack(Nruns=1000):
     #np.save('Mlim.npy', M_min)
     #print(MHI_stack)
     MJ_Mstack = np.load('/Users/akankshabij/Documents/PhD/Scripts/stacking_OG/HI_stack_confusion/code/Mstack_Jones.npy')
-    plt.figure()
-    plt.plot(z_list, np.mean(MHI_stack, axis=1), label='redo with Mmin=6.2')
-    plt.plot(MJ_Mstack[0], MJ_Mstack[1])
-
+    plt.figure(figsize=[5,4], dpi=200)
+    plt.plot(z_list, np.mean(MHI_stack, axis=1), label='MJones 2015 - updated')
+    plt.plot(MJ_Mstack[0], MJ_Mstack[1], label='MJones 2016')
+    plt.legend()
+    plt.xlabel('Redshift z')
+    plt.ylabel('M_stack')
     #plt.plot(z_list, np.mean(Sint_runs, axis=1), color='black')
     #plt.plot(z_list, np.mean(Mstack_Mlim, axis=1), color='blue')
     plt.yscale('log')
     plt.show()
 
-    plt.figure()
-    plt.plot(z_list, np.mean(Mstack_Mlim, axis=1))
-    plt.fill_between(z_list, mean-error, mean+error, alpha=0.3, color='gray')
-    plt.show()
+    # plt.figure()
+    # plt.plot(z_list, np.mean(Mstack_Mlim, axis=1))
+    # plt.fill_between(z_list, mean-error, mean+error, alpha=0.3, color='gray')
+    # plt.show()
 
 def plot_Hist_avg():
     z_step = 500./300000.
@@ -552,9 +554,11 @@ def compare_detectionLimit():
         MHI_lim_bij[i] = det_lim_gen_bij(np.log10(25.),D,z_list[i],f_b=1)
         #MHI_stack2[i] = genfun.det_lim_gen(w=np.log10(25.),D=D,z=z_list[i],f_b=1)
 
-    plt.figure()
-    plt.plot(z_list, MHI_lim, label='MJconfusion')
-    plt.plot(z_list, MHI_lim_bij, label='GalaxyFunctions')
+    plt.figure(figsize=[4,3], dpi=200)
+    plt.plot(z_list, MHI_lim, label='MJones detection limit')
+    plt.plot(z_list, MHI_lim_bij, label='Meyers detection limit', linestyle='--')
+    plt.xlabel('Redshift z')
+    plt.ylabel('Detection limit M_lim ($M_{\odot}$)')
     #plt.plot(z_stack, MHI_stack, label='stackCode')
     #plt.plot(z_list, MHI_stack2, label='stackCode', linestyle='--')
     plt.grid(True)
@@ -593,9 +597,9 @@ def compare_detectionLimit():
 #     plt.legend()
 #     plt.show()
     
-compare_detectionLimit()
+#compare_detectionLimit()
 
-#calc_Mstack(Nruns=1000)
+calc_Mstack(Nruns=1000)
 #plot_Mlim_Mstack()
 #calc_Mstack()
 #plot_MikeStack_Comparison()

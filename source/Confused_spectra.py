@@ -11,7 +11,8 @@ def Draw_Stack(MHI, W50, z, ra, dec, trails=1):
 
     D_beam = phys_size((beam/60.)*numpy.pi/180.,z)
     # calculate how number of sources in beam 
-    N = N_exp(DC,z,[np.log10(MHI)],[np.log10(W50)],D_beam,1000)
+    N = N_exp(DC,z,[np.log10(MHI)],[np.log10(W50)],D_beam/2,1000)
+    #print("N is ", N)
     beam_ang = (beam/60.)*(1+z)
     #print(f"angular beam at z={z} is {beam_ang} degrees")
 
@@ -46,6 +47,17 @@ def Draw_Stack(MHI, W50, z, ra, dec, trails=1):
     #print("Error in mass", (MHI_stack+MHI)/MHI)
     return samples
 
+def plot_beamsize():
+    z_list = np.arange(1e-3, 1, 1e-2)
+    beam = 4
+    D_beam = np.zeros(len(z_list))
+    for i in np.arange(len(z_list)):
+        D_beam[i] = phys_size((beam/60.)*numpy.pi/180.,z_list[i])
+    plt.figure()
+    plt.plot(z_list, D_beam)
+    plt.show()
+
+
 def combined_spectra(MHI, W50, z, ra, dec, RMS_Jy, faxis, trails=1):
     samples = Draw_Stack(MHI, W50, z, ra, dec)
     f_array = []
@@ -62,4 +74,5 @@ def combined_spectra(MHI, W50, z, ra, dec, RMS_Jy, faxis, trails=1):
 
 #combined_spectra(10**10.5, W50=600, z=0.3, ra=45, dec=45, RMS_Jy=0.3e1-3, faxis=None)
 if __name__ == "__main__":
-    Draw_Stack(10**10.5, W50=600, z=0.3, ra=45, dec=45)
+    #Draw_Stack(10**10.5, W50=600, z=0.3, ra=45, dec=45)
+    plot_beamsize()

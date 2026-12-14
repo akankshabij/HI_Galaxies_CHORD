@@ -163,7 +163,9 @@ def Gen_Catalog(zmax, dec1, dec2, zmin=0, ra1=0, ra2=360, MHImin=5, MHImax=12,
         # (where FluxCut=1 is right at the detection limit based on W50 spectra estimate)
         if FluxCut!=0:
             _, RMSmJy, _ = build_survey(obs_years=obs_year, z=z[i], start=dec1, end=dec2, beam_sep=beam_sep, switch_int=switch_int)
+            #print("RMSmJy is ", RMSmJy)
             MHI_lim = gf.estimate_MHImax(z=z[i], sigma=sigma_int, RMS_chan=RMSmJy,  DeltaV=minW50, chan_width=chan_width)
+            #print("MHI_lim is ", MHI_lim)
             MHImin_i = np.log10(MHI_lim*FluxCut)
             MHImin_i = max(MHImin, MHImin_i)
             MHI = np.logspace(MHImin_i, MHImax, MHIres)

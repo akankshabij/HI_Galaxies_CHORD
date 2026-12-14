@@ -150,7 +150,7 @@ def det_lim_gen(w,D,z,f_b=1.):
     if PAF:
         return numpy.log10((2.356E5)*(1.+z)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
     else:
-        return numpy.log10((2.356E5)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
+        return numpy.log10((2.356E5)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.*(1+z)))
 
 # def det_test_gen(m,w,D,z,f_b=1.):
     
