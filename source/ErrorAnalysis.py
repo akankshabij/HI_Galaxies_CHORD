@@ -297,7 +297,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
         #local_phi, _ = np.histogram(np.log10(MHI[mask][mask2]), bins=bins, weights=1/Vmax[mask2])
         local_phi, _ = np.histogram(np.log10(MHI[mask_spectra]), bins=bins, weights=1/Vmax)
         local_phiConfusion, _ = np.histogram(np.log10(MHI_confusion[mask]), bins=bins, weights=1/Vmax_confusion)
-        local_Counts, _ = np.histogram(np.log10(MHI[mask]), bins=bins)
+        local_Counts, _ = np.histogram(np.log10(MHI[mask_spectra]), bins=bins)
         local_zCounts, _ = np.histogram(z[mask], bins=z_bins)
 
         global_phi_sum = comm.reduce(local_phi,op=MPI.SUM,root=0)
@@ -332,11 +332,11 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 phi_confusion[i][Counts[i] < 10] = np.nan
                 #print("phi is ", phi[i])
                 #print("Counts is ", Counts[i])
-                plt.scatter(bin_centers, phi[i], s=2)
-                plt.scatter(bin_centers, phi_confusion[i], color='red', s=2)
+                plt.scatter(bin_centers, phi[i])
+                plt.scatter(bin_centers, phi_confusion[i], color='red')
                 plt.ylabel('$\phi(M_{HI})h_{70}^{-3}$[Mpc$^{-3}$ dex$^{-1}$]')
                 plt.xlabel('log($M_{HI}h^{2}_{70}/M_{\odot}$)')
-                plt.xlim(10.3,11.3)
+                #plt.xlim(10.3,11.3)
                 plt.yscale('log')
                 plt.savefig('Plots/HIMF_check_confusion.png')
                 #plt.show()
