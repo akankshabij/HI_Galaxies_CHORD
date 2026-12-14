@@ -333,8 +333,8 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 HIMF = schechter_fit_lg(grid, phi_s=phi_s, M_s=M_s, alpha=alpha)
                 plt.plot(np.log10(grid), HIMF)
                 plt.plot(np.log10(grid), HIMF_Jones2018(MHI=grid), color='black', linestyle='--')
-                phi[i][Counts[i] < 10] = np.nan
-                phi_confusion[i][Counts_confusion[i] < 10] = np.nan
+                #phi[i][Counts[i] < 10] = np.nan
+                #phi_confusion[i][Counts_confusion[i] < 10] = np.nan
                 #print("phi is ", phi[i])
                 #print("Counts is ", Counts[i])
                 plt.scatter(bin_centers, phi[i])
@@ -343,8 +343,8 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 plt.xlabel('log($M_{HI}h^{2}_{70}/M_{\odot}$)')
                 #plt.xlim(10.3,11.3)
                 plt.yscale('log')
-                plt.savefig('Plots/HIMF_check_confusion.png')
-                #plt.show()
+                #plt.savefig('Plots/HIMF_check_confusion.png')
+                plt.show()
 
                 plt.figure()
                 plt.step(bin_centers, Counts[0])
