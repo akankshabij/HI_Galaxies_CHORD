@@ -280,7 +280,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 # print("W50 SNR was", SNR[j])
                 # print("SNR ratio ", SNR[j]/SNR_spectra[j])
 
-        mask_spectra = (SNR_spectra > 10) 
+        mask_spectra = (SNR_spectra > sigma) 
         mask = (SNR_confusion > 10) 
         print("number of detections with spectra", catalog[:,mask].shape[1], flush=True)
         if save:
