@@ -337,14 +337,17 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 #phi_confusion[i][Counts_confusion[i] < 10] = np.nan
                 #print("phi is ", phi[i])
                 #print("Counts is ", Counts[i])
-                plt.scatter(bin_centers, phi[i])
-                plt.scatter(bin_centers, phi_confusion[i], color='red')
+                plt.scatter(bin_centers, phi[i], label='spectra without confusion')
+                plt.scatter(bin_centers, phi_confusion[i], color='red', label='spectra with confusion')
                 plt.ylabel('$\phi(M_{HI})h_{70}^{-3}$[Mpc$^{-3}$ dex$^{-1}$]')
                 plt.xlabel('log($M_{HI}h^{2}_{70}/M_{\odot}$)')
                 #plt.xlim(10.3,11.3)
                 plt.yscale('log')
+                plt.legend()
+                plt.title('5 year obs, sigma=6')
                 #plt.savefig('Plots/HIMF_check_confusion.png')
                 plt.show()
+
 
                 plt.figure()
                 plt.step(bin_centers, Counts[0])
@@ -357,7 +360,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=1, zmin=0, zmax=1, dec1=20, dec2=80, FluxCut=1,
+    MonteCarlo_HIMF_parallel(trials=1, zmin=0.1, zmax=0.11, dec1=20, dec2=80, FluxCut=1,
                              obs_year=5, Spectra=True, Plot=True, save=False, chooseHIMF=False, minW50=25, confusion=True)
     
     
