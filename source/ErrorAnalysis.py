@@ -184,7 +184,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
     binwidth = (bins[1:])-(bins[:-1])
     bin_centers = mid_bin(bins)
 
-    z_step = 0.008
+    z_step = 0.01
     z_bins = np.arange(-1*z_step/2, zmax+z_step, z_step)
     
     if rank == 0:
@@ -281,7 +281,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 # print("SNR ratio ", SNR[j]/SNR_spectra[j])
 
         mask_spectra = (SNR_spectra > sigma) 
-        mask = (SNR_confusion > 10) 
+        mask = (SNR_confusion > sigma) 
         print("number of detections with spectra", catalog[:,mask].shape[1], flush=True)
         if save:
             np.save("5yr_z0p3to0p6_SpectraSNR_catalog.npy", np.asarray([MHI, D, z, SNR_spectra]))
