@@ -169,7 +169,7 @@ def MonteCarlo_HIMF(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, sigma=6, ob
     #arr = np.load('catalogs_output/phi_counts.npy')
     #print(arr.shape)
     
-def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, sigma=5, FluxCut=1,
+def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, sigma=6, FluxCut=1,
                              obs_year=5, Spectra=False, Plot=False, chooseHIMF=True, save=True, minW50=24, confusion=False):
     comm = MPI.COMM_WORLD
     rank = comm.Get_rank()
