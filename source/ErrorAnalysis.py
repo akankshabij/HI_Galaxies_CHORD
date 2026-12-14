@@ -222,7 +222,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
         W50_broad = W50_broadened(W50)
         dec = catalog[5]
         _, RMS_mJy, _ = build_survey(switch_int=7, obs_years=obs_year, z=z, start=dec1, end=dec2)
-        print("RMS_mJy is ", RMS_mJy)
+        #print("RMS_mJy is ", RMS_mJy)
         RMS_Jy = RMS_mJy * 1e-3
         SNR = SNR_int(z, MHI, W50_broad, RMS_Jy, chan_width=upchan_res)
         #SNR = SNR_int(z, MHI, minW50, RMS_Jy, chan_width=upchan_res)
@@ -295,7 +295,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
 
         #mask2 = z > 0.05
         #local_phi, _ = np.histogram(np.log10(MHI[mask][mask2]), bins=bins, weights=1/Vmax[mask2])
-        local_phi, _ = np.histogram(np.log10(MHI[mask]), bins=bins, weights=1/Vmax)
+        local_phi, _ = np.histogram(np.log10(MHI[mask_spectra]), bins=bins, weights=1/Vmax)
         local_phiConfusion, _ = np.histogram(np.log10(MHI_confusion[mask]), bins=bins, weights=1/Vmax_confusion)
         local_Counts, _ = np.histogram(np.log10(MHI[mask]), bins=bins)
         local_zCounts, _ = np.histogram(z[mask], bins=z_bins)
