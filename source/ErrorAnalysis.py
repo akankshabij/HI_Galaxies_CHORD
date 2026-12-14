@@ -191,11 +191,13 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
         phi = np.zeros((trials, len(bins) - 1))
         phi_confusion = np.zeros((trials, len(bins) - 1))
         Counts = np.zeros((trials, len(bins) - 1))
+        Counts_confusion = np.zeros((trials, len(bins) - 1))
         z_Counts = np.zeros((trials, len(z_bins) - 1))
     else:
         phi = None
         phi_confusion = None
         Counts = None
+        Counts_confusion = None
         z_Counts = None
 
     for i in np.arange(trials):   
@@ -298,17 +300,20 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
         local_phi, _ = np.histogram(np.log10(MHI[mask_spectra]), bins=bins, weights=1/Vmax)
         local_phiConfusion, _ = np.histogram(np.log10(MHI_confusion[mask]), bins=bins, weights=1/Vmax_confusion)
         local_Counts, _ = np.histogram(np.log10(MHI[mask_spectra]), bins=bins)
+        local_Counts_conf, _ = np.histogram(np.log10(MHI[mask]), bins=bins)
         local_zCounts, _ = np.histogram(z[mask], bins=z_bins)
 
         global_phi_sum = comm.reduce(local_phi,op=MPI.SUM,root=0)
         global_phiConfusion = comm.reduce(local_phiConfusion,op=MPI.SUM,root=0)
         global_counts = comm.reduce(local_Counts,op=MPI.SUM,root=0)
+        global_counts_conf = comm.reduce(local_Counts_conf,op=MPI.SUM,root=0)
         global_z_counts = comm.reduce(local_zCounts,op=MPI.SUM,root=0)
 
         if rank==0:
             phi[i] = global_phi_sum / binwidth
             phi_confusion[i] = global_phiConfusion / binwidth
             Counts[i] = global_counts
+            Counts_confusion[i] = global_counts_conf 
             z_Counts[i] = global_z_counts
 
             if i % 100 == 0:
@@ -329,7 +334,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 plt.plot(np.log10(grid), HIMF)
                 plt.plot(np.log10(grid), HIMF_Jones2018(MHI=grid), color='black', linestyle='--')
                 phi[i][Counts[i] < 10] = np.nan
-                phi_confusion[i][Counts[i] < 10] = np.nan
+                phi_confusion[i][Counts_confusion[i] < 10] = np.nan
                 #print("phi is ", phi[i])
                 #print("Counts is ", Counts[i])
                 plt.scatter(bin_centers, phi[i])
@@ -352,7 +357,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=1, zmin=0, zmax=0.7, dec1=20, dec2=80, FluxCut=1,
-                             obs_year=3, Spectra=True, Plot=True, save=False, chooseHIMF=False, minW50=25, confusion=True)
+    MonteCarlo_HIMF_parallel(trials=1, zmin=0, zmax=1, dec1=20, dec2=80, FluxCut=1,
+                             obs_year=5, Spectra=True, Plot=True, save=False, chooseHIMF=False, minW50=25, confusion=True)
     
     
