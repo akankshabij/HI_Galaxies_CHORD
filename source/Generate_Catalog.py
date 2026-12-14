@@ -47,6 +47,9 @@ def sample_HIMF(N, M_HI, phi_s=gf.phi_s, M_s=gf.M_s, alpha=gf.alpha):
     idx[idx >= len(M_HI)] = len(M_HI)-1 
     samples = M_HI[idx]
 
+    #plt.figure()
+    #plt.plot(np.log10(M_HI[:-1]), np.log10(pdf_norm))
+    #plt.show()
     return samples
 
 def sample_radec(ra1, ra2, dec1, dec2, N, dtype=np.float32):
@@ -113,7 +116,7 @@ def Gen_Catalog(zmax, dec1, dec2, zmin=0, ra1=0, ra2=360, MHImin=5, MHImax=12,
                 footprint=None, FluxCut=0, MHIres=10000,
                 draw=True, flname='catalog.npy', dtype=np.float32, 
                 SNRint=False, sigma_int=6, RMS=0.2, save=False,
-                phi_s=gf.phi_s, M_s=gf.M_s, alpha=gf.alpha, comm=None, gather=True):
+                phi_s=gf.phi_s, M_s=gf.M_s, alpha=gf.alpha, comm=None, gather=True, minW50=24):
     
     if comm is None:
         comm = MPI.COMM_SELF
@@ -155,12 +158,12 @@ def Gen_Catalog(zmax, dec1, dec2, zmin=0, ra1=0, ra2=360, MHImin=5, MHImax=12,
     local_Narr = []
     chan_width = delta_nu * 1e3 # convert from kHz to Hz
 
-    for i in rank_indices:
+    for i in rank_indices[:-1]: 
         # if Flux==0 then draw a volume-limited catalog, else Flux limited catalog 
         # (where FluxCut=1 is right at the detection limit based on W50 spectra estimate)
         if FluxCut!=0:
             _, RMSmJy, _ = build_survey(obs_years=obs_year, z=z[i], start=dec1, end=dec2, beam_sep=beam_sep, switch_int=switch_int)
-            MHI_lim = gf.estimate_MHImax(z=z[i], sigma=sigma_int, RMS_chan=RMSmJy,  DeltaV=24, chan_width=chan_width)
+            MHI_lim = gf.estimate_MHImax(z=z[i], sigma=sigma_int, RMS_chan=RMSmJy,  DeltaV=minW50, chan_width=chan_width)
             MHImin_i = np.log10(MHI_lim*FluxCut)
             MHImin_i = max(MHImin, MHImin_i)
             MHI = np.logspace(MHImin_i, MHImax, MHIres)
@@ -171,15 +174,16 @@ def Gen_Catalog(zmax, dec1, dec2, zmin=0, ra1=0, ra2=360, MHImin=5, MHImax=12,
         local_Narr.append(N)
 
         if draw:
-            if i == 0:
-                if zmin==0:
-                    samples_ = Draw_Samples(N, MHI, ra1, ra2, dec1, dec2, 0, D[i], z_interp, 
-                                            solidang, dtype=dtype, phi_s=phi_s, M_s=M_s, alpha=alpha)
-                else:
-                    continue
-            else:
-                samples_ = Draw_Samples(N, MHI, ra1, ra2, dec1, dec2, D[i-1], D[i], z_interp, 
-                                        solidang, dtype=dtype, phi_s=phi_s, M_s=M_s, alpha=alpha)
+            samples_ = Draw_Samples(N, MHI, ra1, ra2, dec1, dec2, D[i], D[i+1], z_interp, solidang, dtype=dtype, phi_s=phi_s, M_s=M_s, alpha=alpha)
+            # if i == 0:
+            #     if zmin==0:
+            #         samples_ = Draw_Samples(N, MHI, ra1, ra2, dec1, dec2, 0, D[i], z_interp, 
+            #                                 solidang, dtype=dtype, phi_s=phi_s, M_s=M_s, alpha=alpha)
+            #     else:
+            #         continue
+            # else:
+            #     samples_ = Draw_Samples(N, MHI, ra1, ra2, dec1, dec2, D[i-1], D[i], z_interp, 
+            #                             solidang, dtype=dtype, phi_s=phi_s, M_s=M_s, alpha=alpha)
             local_samples.append(samples_)
 
     if draw:

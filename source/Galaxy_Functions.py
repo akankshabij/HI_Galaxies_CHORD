@@ -75,7 +75,7 @@ def set_cosmology(h=0.7, om=0.315):
     cosmo = FlatLambdaCDM(H0=H0, Om0=om)
     return cosmo
 
-cosmo=cosmo_Jones2018 = set_cosmology(h=0.7)
+cosmo=cosmo_Jones2018 = set_cosmology(h=0.697, om=0.2814)
 # cosmo_P2018
 
 def comoving_volume(zmax, zmin=0, zstep=1e-3, solidang=4*np.pi):
@@ -125,7 +125,7 @@ def build_z_interp_DL(zmin=0, zmax=5.0, zstep=1e-3, dtype=np.float32):
     return interp1d(D_L, z_grid, kind="linear", bounds_error=False, fill_value=(0.0, zmax))
 
 def VolumeFromDist(D, solidang=4*np.pi, Dmin=0):
-    return (1/3)*solidang*(D**3 - Dmin**3)
+    return (solidang / 3) * np.maximum(D**3 - Dmin**3, 0) # returns 0 if Dmin > D
 
 def Hubble_redshift(D, H0=(67.77*u.km/u.s/u.Mpc).value):
     '''Use for local universe'''
@@ -159,7 +159,7 @@ def schechter_fit_lg(MHI=MHI_grid, phi_s=phi_s, M_s=M_s, alpha=alpha):
     return np.log(10)*(phi_s) * (MHI/M_s)**(alpha+1) * np.exp(-1*(MHI/M_s)) 
 
 def schechter_fit(MHI, phi_s=phi_s, M_s=M_s, alpha=alpha):
-    return (phi_s)*(MHI/M_s)**(alpha) * np.exp(-1*(MHI/M_s)) / M_s43
+    return (phi_s)*(MHI/M_s)**(alpha) * np.exp(-1*(MHI/M_s)) / M_s
 
 def my_gammainc(x0, alpha):
     if alpha==-1:
@@ -228,12 +228,15 @@ def estimate_DLmax(MHI, z, sigma, RMS_chan, DeltaV, chan_width=chan_width):
     DLsquared = C*(MHI/(RMS_chan*sigma))*np.sqrt((1+z)/(chan_width*DeltaV))
     return np.sqrt(DLsquared)
 
-def estimate_MHImax(z, sigma, RMS_chan, DeltaV, chan_width=chan_width):
+def estimate_MHImax(z, sigma, RMS_chan, DeltaV, chan_width=chan_width, D_C=None):
     C = 2.92*10**-4
     RMS_chan = RMS_chan*1e-3 # convert from mJy to Jy
     D_L = cosmo.luminosity_distance(z).to_value(u.Mpc)
+    if D_C is None:
+        D_C = cosmo.comoving_distance(z).to_value(u.Mpc)
     MHImax = (sigma*RMS_chan*np.sqrt(chan_width*DeltaV)*D_L**2)/(np.sqrt(1+z)*C)
     #MHImax2 = (2.35*10**5)*(sigma*RMS_chan)*(D_L**2)*(np.sqrt(c.c.to_value(u.km/u.s)*chan_width*DeltaV/((1+z)*1420.405751768*1e6)))
+    #MHImax = (2.35*10**5)*(sigma*RMS_chan)*(D_C**2)*np.sqrt(DeltaV/5)
     return MHImax
     
 def Vmax_correct(catalog_file, sigma=6, RMS=0.1, fromD=True, mockAlf=False, solidang=None):
@@ -303,6 +306,12 @@ def S21_th(W50, RMS, sigma, chan_kms=48):
     # S21_th[mask] = sigma * RMS * np.sqrt(W50[mask] * chan_kms)
     # S21_th[~mask] = sigma * RMS * (W50[~mask] * chan_kms)
     return S21_th
+
+def S21_lim_Vel(SNRint, RMS, freq_res, W50, z, freq_HI=1420.405751768):
+    freq_HI = freq_HI * 1e3 # in Hz
+    v_c = c.c.to_value(u.km/u.s) 
+    return (SNRint * RMS) * np.sqrt(freq_HI*freq_res*W50/(v_c*(1+z)))
+
 
 ########################## ALFALFA Functions ###########################
 

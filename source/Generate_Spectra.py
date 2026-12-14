@@ -45,12 +45,13 @@ def get_MHI(V, S, z=None, D_L=None):
     From Equation 47 of Meyer 2017'''
     if D_L is None:
         D_L = gf.Luminosity_Dist(z) # in Mpc
+        #print("D_L is ", D_L)
     if z is None:
         zinterp = gf.build_z_interp_DL()
         z = zinterp(D_L)
-        print("z is ", z)
+        #print("z is ", z)
     int_S = integrate_profile(V, S)
-    print("int_S is ", int_S)
+    #print("int_S is ", int_S)
     return 2.356e5 * (D_L**2) * int_S / (1+z)
 
 def get_MHI_freq(f, S, z=None, D_L=None):
@@ -144,11 +145,11 @@ def units_check(V, B, Vaxis, B_resamp, S, S_broad, G, W50, z, MHI_desired, thres
     print(f"Frequency channels {Nchans}")
     
 
-def assign_units(x, B, W50, z, MHI_desired, faxis=None, thermal_broaden=True, check=True):
+def assign_units(x, B, W50, z, MHI_desired, faxis=None, thermal_broaden=True, check=True, Vres=5):
     '''assigns units of velocity (km/s) vs. Flux density (Jy)'''
 
     if faxis is None:
-        Vres = width_freq2vel(5, z=0)
+        Vres = Vres
     else:
         fres = (faxis[1] - faxis[0]) / 1e6 # convert to MHz
         #print("fres is ", fres)
@@ -355,7 +356,7 @@ def SNRint(f, Sf, z, W50, MHI, RMS_Jy, window=1e-3, check=True):
     if check:
         SNR_check(MHI, W50, z, RMS_Jy, SNRint)
                
-    return SNRint
+    return SNRint, S_int
 
 def Generate_Spectra(MHI, W50, z, RMS_Jy, faxis=None, a=1, w=1, b1=None, b2=None, c=None, xe=None, xp=None, n=None):
     ''' Main function which generates an HI Spectrum. 
@@ -381,11 +382,11 @@ def Generate_Spectra(MHI, W50, z, RMS_Jy, faxis=None, a=1, w=1, b1=None, b2=None
 
     B = Busy_general(x, a, b1, b2, xe, xp, c, w, n)
     f, Sf = assign_freqUnits_convert(x, B, W50, z=z, MHI_desired=MHI, check=False, faxis=faxis)
-    SNR_int = SNRint(f, Sf, z, W50, MHI, RMS_Jy, check=True)
+    SNR_int, S_int = SNRint(f, Sf, z, W50, MHI, RMS_Jy, check=False)
                                                    
     #end = time.time()
     #return f, Sf, Sf_broad, V, S, S_broad, f_v, Sf_broad_v, SNR_int
-    return SNR_int, f, Sf
+    return SNR_int, f, Sf, S_int
 
 def Save_Spectra(catalog_fl, size=None):
     catalog = np.load(catalog_fl)

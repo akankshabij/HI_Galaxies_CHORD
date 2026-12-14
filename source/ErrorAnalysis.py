@@ -1,4 +1,5 @@
 import numpy as np
+from Confused_spectra import *
 from Generate_Catalog import *
 from Galaxy_Functions import *
 import matplotlib.pyplot as plt 
@@ -9,21 +10,62 @@ import sys
 import signal
 from Generate_Spectra import *
 from mpi4py import MPI
+from astropy.cosmology import z_at_value
+from scipy.optimize import brentq
 
+# def calculate_zmax(z, SNR_sigma):
+
+#     DL_obs = cosmo.luminosity_distance(z).value
+
+#     target = (
+#         DL_obs**2 / (1 + z)
+#         * SNR_sigma
+#     )
+
+#     def func(ztrial):
+#         DL_trial = cosmo.luminosity_distance(ztrial).value
+
+#         return DL_trial**2 / (1 + ztrial) - target
+
+#     zmax = brentq(func, z, 10.0)
+
+#     return zmax
+
+#def Vmax_corr(SNR, z, sigma, solidang, W50, S21, S21lim, Dmax, zsurvey=None, zmin=None):
 def Vmax_corr(SNR, z, sigma, solidang, zsurvey=None, zmin=None):
-    D = cosmo.comoving_distance(z).to_value(u.Mpc)
+    DC = cosmo.comoving_distance(z).to_value(u.Mpc)
+    DL = cosmo.luminosity_distance(z).to_value(u.Mpc)
+    
     if zsurvey is None:
-        Dsurvey = np.max(D)
+        DC_survey = np.max(DC)
     else:
-        Dsurvey = cosmo.comoving_distance(zsurvey).to_value(u.Mpc)
+        DC_survey = cosmo.comoving_distance(zsurvey).to_value(u.Mpc)
     if zmin is None:
-        Dmin = np.min(D)
+        DC_min = np.min(DC)
     else:
-        Dmin = cosmo.comoving_distance(zmin).to_value(u.Mpc)
+        DC_min = cosmo.comoving_distance(zmin).to_value(u.Mpc)
 
-    Dmax_comov = D*np.sqrt(SNR/sigma) # SNR = S21/(Slim/6)
-    Dmax_comov = np.minimum(Dmax_comov, Dsurvey)
-    Vmax = VolumeFromDist(Dmax_comov, solidang=solidang, Dmin=Dmin)
+    #DL_max = Dmax
+    DL_max = DL*np.sqrt(SNR/sigma)
+    #DL_max = DL*np.sqrt(S21/S21lim)
+    #print("S21/S21lim", S21/S21lim)
+    #print("SNR/sigma", (SNR/sigma))
+    #DL_max = DL*np.sqrt((SNR/sigma)*np.sqrt(W50/25)) 
+    zinterp = build_z_interp_DL()
+    zmax = zinterp(DL_max)
+    #zmax = calculate_zmax(z, SNR/sigma)
+    #zmax = np.array([calculate_zmax(zi, SNRi/sigma) for zi, SNRi in zip(z, SNR)])
+    DC_max = cosmo.comoving_distance(zmax).to_value(u.Mpc)
+
+    #Dmax_comov = DC_max
+    Dmax_comov = np.minimum(DC_max, DC_survey)
+    #print("Dmax_comov ", Dmax_comov)
+    #print("DC_min", DC_min)
+    Vmax = VolumeFromDist(Dmax_comov, solidang=solidang, Dmin=DC_min)
+    #Vmax = (solidang / 3) * (Dmax_comov**3 - DC**3)
+    #print("does this occur? ", np.where(DC_min > DC_max))
+    #Vmax = (solidang / 3) * ((Dmax_comov-DC_min)**3)
+
     return Vmax
 
 def MonteCarlo_HIMF(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, sigma=6, obs_year=5, Spectra=False):
@@ -81,11 +123,11 @@ def MonteCarlo_HIMF(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, sigma=6, ob
         SNR_spectra = SNR.copy()
         mask = SNR > 6
         print("number of detections without spectra", catalog[:,mask].shape[1])
-        mask = (SNR > 6) & (SNR < 8)
+        mask = (SNR > 6) #& (SNR < 8)
         print("number of detections to generate spectra", catalog[:,mask].shape[1])
         #np.save('detected_test.npy', catalog[:,mask])
         for j in range(SNR.shape[0]):
-            if (SNR[j] > 6) and SNR[j] < 8:
+            if (SNR[j] > 6): #and SNR[j] < 8:
                 #print("prevSNR is ", SNR[i])
                 SNR_ = Generate_Spectra(size=1, MHI=np.asarray([MHI[j]]), W50=np.asarray([W50[j]]), 
                                D_C=np.asarray([D[j]]), z=np.asarray([z[j]]), RMS=np.asarray([RMS_mJy[j]]),
@@ -99,7 +141,7 @@ def MonteCarlo_HIMF(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, sigma=6, ob
         mask = SNR_spectra > 6
         print("number of detections with spectra: ", catalog[:,mask].shape[1])
         Vmax = Vmax_corr(MHI[mask], z[mask], RMS_mJy[mask], W50_broad[mask], 
-                         chan_width=upchan_res, sigma=sigma, solidang=solidang)
+                         chan_width=upchan_res, sigma=sigma, solidang=solidang, zmin=zmin, zmax=zmax)
         counts_Vcorr, _ = np.histogram(np.log10(MHI[mask]), bins=bins, weights=1/Vmax)
         phi[i] = counts_Vcorr/binwidth
         counts, _ = np.histogram(np.log10(MHI[mask]), bins=bins)
@@ -127,8 +169,8 @@ def MonteCarlo_HIMF(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, sigma=6, ob
     #arr = np.load('catalogs_output/phi_counts.npy')
     #print(arr.shape)
     
-def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, sigma=6, FluxLim=True,
-                             obs_year=5, Spectra=False, Plot=False, chooseHIMF=True, save=True):
+def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, sigma=5, FluxCut=1,
+                             obs_year=5, Spectra=False, Plot=False, chooseHIMF=True, save=True, minW50=24, confusion=False):
     comm = MPI.COMM_WORLD
     rank = comm.Get_rank()
     size = comm.Get_size()
@@ -138,7 +180,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
     upchan_res = width_vel2freq(del_Vrest=5)
     solidang = solid_angle(dec1=dec1, dec2=dec2, ra1=0, ra2=360)
     #print("solidang is ", solidang)
-    bins = np.arange(4.9, 12.2, 0.2)
+    bins = np.arange(4.9, 12.2, 0.1)
     binwidth = (bins[1:])-(bins[:-1])
     bin_centers = mid_bin(bins)
 
@@ -147,10 +189,12 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
     
     if rank == 0:
         phi = np.zeros((trials, len(bins) - 1))
+        phi_confusion = np.zeros((trials, len(bins) - 1))
         Counts = np.zeros((trials, len(bins) - 1))
         z_Counts = np.zeros((trials, len(z_bins) - 1))
     else:
         phi = None
+        phi_confusion = None
         Counts = None
         z_Counts = None
 
@@ -170,50 +214,100 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
         np.random.seed(rank_seed)
 
         catalog = Gen_Catalog(zmax=zmax, dec1=dec1, dec2=dec2, zmin=zmin, save=False, 
-                            phi_s=phi_s, alpha=alpha, M_s=M_s, Fluxlim=FluxLim, obs_year=obs_year, 
-                            comm=comm, gather=False)
+                            phi_s=phi_s, alpha=alpha, M_s=M_s, FluxCut=FluxCut, obs_year=obs_year, 
+                            comm=comm, gather=False, minW50=minW50)
+        # cutoff catalog
         
-        MHI = catalog[0]
-        W50 = catalog[3]
-        D = catalog[6]
-        z = catalog[8]
+        MHI = catalog[0] ; W50 = catalog[3] ; D = catalog[6] ; z = catalog[8] ; ra = catalog[4] ; dec = catalog[5]  
         W50_broad = W50_broadened(W50)
         dec = catalog[5]
         _, RMS_mJy, _ = build_survey(switch_int=7, obs_years=obs_year, z=z, start=dec1, end=dec2)
+        print("RMS_mJy is ", RMS_mJy)
         RMS_Jy = RMS_mJy * 1e-3
         SNR = SNR_int(z, MHI, W50_broad, RMS_Jy, chan_width=upchan_res)
-        mask = (SNR > sigma) #& (SNR < 12)
-        candidate_indices = np.where(SNR > sigma)[0] #& (SNR < 12))[0]
+        #SNR = SNR_int(z, MHI, minW50, RMS_Jy, chan_width=upchan_res)
+        #S21_int = MHI_to_Sint_freq(MHI, z)
+        S21_int2 = S21_lim_Vel(SNR, RMS_Jy, upchan_res, W50_broad, z)
+        #print("S21 int is ", S21_int)
+        #print("S21_2 int is ", S21_int2)
+        mask = SNR > sigma
+        candidate_indices = np.where(SNR > sigma)[0] 
         SNR_spectra = SNR.copy()
+        Sint_spectra = S21_int2.copy()
+        MHI_confusion = MHI.copy()
+        SNR_confusion = SNR_spectra.copy()
 
         if Spectra: 
             if rank==0:
                 print("number of detections to generate spectra/rank", catalog[:,mask].shape[1], flush=True)
             for j in candidate_indices:
-                SNR_busy, _, _ = Generate_Spectra(MHI=MHI[j], W50=W50[j], z=z[j], RMS_Jy=RMS_Jy[j])
-                if SNR_busy==0:
+                SNR_spectra[j], f, Sf, Sint_spectra[j] = Generate_Spectra(MHI=MHI[j], W50=W50[j], z=z[j], RMS_Jy=RMS_Jy[j])
+                SNR_confusion[j] = SNR_spectra[j]
+                if SNR_spectra[j]==0:
                     print("0 SNR prev was ", SNR[j], flush=True)
+                if (SNR_spectra[j] > 6) & confusion:
+                    #plt.figure()
+                    #plt.plot(f, Sf, label='Detection', color='black', linestyle='-')
+                    _, Sfarr = combined_spectra(MHI[j], W50_broad[j], z[j], ra[j], dec[j], RMS_Jy[j], faxis=f, trails=1)
+                    Sf_stack = np.asarray(Sfarr)
+                    if Sf_stack.shape[0] != 0:
+                        #print("Sf_stack shape", Sf_stack.shape)
+                        #print("f shape", f.shape)
+                        stack_sum = np.sum(Sf_stack, axis=0)
+                        final_spectra = Sf + stack_sum
+                        #print("final_spectra shape", final_spectra.shape)
+                        #print("f shape", f.shape)
+                        SNR_confusion[j], _ = SNRint(f, final_spectra, z[j], W50[j], MHI[j], RMS_Jy[j], check=False)
+                        MHI_confusion[j] = get_MHI_freq(f, final_spectra, z=z[j])
+                        #SNR_confusion[j] = 
+                        #print("Final SNR is ", finalSNR)
+                        #print("first SNR was ", SNR_spectra[j])
+                        #print("Final MHI is ", np.log10(finalMHI))
+                        #print("First MHI is ", np.log10(MHI[j]))
+                        #for k in np.arange(len(Sfarr)):
+                        #    plt.plot(f, Sfarr[k])
+                    #     plt.plot(f, stack_sum, label='Sum of Confused Sources', color='blue', linestyle=':')
+                    #     plt.plot(f, stack_sum+Sf, label='Detection + Confusion', color='black', linestyle='--')
+                    #     plt.title(f'log(MHI)={np.log10(MHI[j]):.2f}, MHI_conf={np.log10(MHI_confusion[j]):.2f}, z={z[j]:.1f}, D={D[j]:.0f} Mpc')
+                    #     plt.xlabel('Frequency (Hz)')
+                    #     plt.ylabel('Flux Density (Jy)')
+                    # plt.legend()
+                    # plt.show()
 
-                SNR_spectra[j] = SNR_busy
                 # print("spectra SNR is ", SNR_spectra[j])
                 # print("W50 SNR was", SNR[j])
                 # print("SNR ratio ", SNR[j]/SNR_spectra[j])
 
-        mask = SNR_spectra > sigma
+        mask_spectra = (SNR_spectra > sigma) 
+        mask = (SNR_confusion > sigma) 
+        print("number of detections with spectra", catalog[:,mask].shape[1], flush=True)
         if save:
-            np.save("5yr_z0p01_SpectraSNR_catalog_volLim.npy", np.asarray([MHI, D, z, SNR_spectra]))
-        Vmax = Vmax_corr(SNR_spectra[mask], z[mask], sigma, solidang, zsurvey=zmax, zmin=zmin)
+            np.save("5yr_z0p3to0p6_SpectraSNR_catalog.npy", np.asarray([MHI, D, z, SNR_spectra]))
+        #S21_lim = S21_lim_Vel(SNR_spectra[mask], RMS_Jy[mask], upchan_res, 5, z[mask])
+        #S21_lim = S21_lim_Vel(sigma, RMS_Jy[mask], upchan_res, 25, z[mask])
+        #DL_max = estimate_DLmax(MHI[mask], z[mask], sigma, RMS_chan=RMS_mJy[mask], DeltaV=W50_broad[mask], chan_width=upchan_res)
+        #print("S21_lim is ", S21_lim)
+        #print("upchan res is ", upchan_res)
 
+        Vmax = Vmax_corr(SNR_spectra[mask_spectra], z[mask_spectra], sigma, solidang, zsurvey=zmax, zmin=zmin)
+        Vmax_confusion = Vmax_corr(SNR_confusion[mask], z[mask], sigma, solidang, zsurvey=zmax, zmin=zmin)
+        #print("z min detection", np.min(z[mask]))
+
+        #mask2 = z > 0.05
+        #local_phi, _ = np.histogram(np.log10(MHI[mask][mask2]), bins=bins, weights=1/Vmax[mask2])
         local_phi, _ = np.histogram(np.log10(MHI[mask]), bins=bins, weights=1/Vmax)
+        local_phiConfusion, _ = np.histogram(np.log10(MHI_confusion[mask]), bins=bins, weights=1/Vmax_confusion)
         local_Counts, _ = np.histogram(np.log10(MHI[mask]), bins=bins)
         local_zCounts, _ = np.histogram(z[mask], bins=z_bins)
 
         global_phi_sum = comm.reduce(local_phi,op=MPI.SUM,root=0)
+        global_phiConfusion = comm.reduce(local_phiConfusion,op=MPI.SUM,root=0)
         global_counts = comm.reduce(local_Counts,op=MPI.SUM,root=0)
         global_z_counts = comm.reduce(local_zCounts,op=MPI.SUM,root=0)
 
         if rank==0:
             phi[i] = global_phi_sum / binwidth
+            phi_confusion[i] = global_phiConfusion / binwidth
             Counts[i] = global_counts
             z_Counts[i] = global_z_counts
 
@@ -222,20 +316,35 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 np.save(f'catalogs_output/Convert_z_counts_checkpoint_wspectra_{obs_year}yr_z{zmax}_{i}.npy', z_Counts)
 
             if Plot:
+                #plt.figure()
+                #Vsurvey = VolumeFromDist(cosmo.comoving_distance(zmax).to_value(u.Mpc), solidang=solidang, Dmin=cosmo.comoving_distance(zmin).to_value(u.Mpc))
+                #f = Vmax / Vsurvey
+                #plt.scatter(np.log10(MHI[mask]), f)
+                #plt.scatter(np.log10(MHI[mask]), Vmax)
+                #plt.show()
+
                 plt.figure()
-                grid = np.logspace(5,11,100000)
+                grid = np.logspace(5,11.5,100000)
                 HIMF = schechter_fit_lg(grid, phi_s=phi_s, M_s=M_s, alpha=alpha)
                 plt.plot(np.log10(grid), HIMF)
                 plt.plot(np.log10(grid), HIMF_Jones2018(MHI=grid), color='black', linestyle='--')
-                plt.scatter(bin_centers, phi[i])
+                phi[i][Counts[i] < 10] = np.nan
+                phi_confusion[i][Counts[i] < 10] = np.nan
+                #print("phi is ", phi[i])
+                #print("Counts is ", Counts[i])
+                plt.scatter(bin_centers, phi[i], s=2)
+                plt.scatter(bin_centers, phi_confusion[i], color='red', s=2)
+                plt.ylabel('$\phi(M_{HI})h_{70}^{-3}$[Mpc$^{-3}$ dex$^{-1}$]')
+                plt.xlabel('log($M_{HI}h^{2}_{70}/M_{\odot}$)')
+                plt.xlim(10.3,11.3)
                 plt.yscale('log')
-                plt.savefig('Plots/HIMF_check.png')
-                plt.show()
+                plt.savefig('Plots/HIMF_check_confusion.png')
+                #plt.show()
 
                 plt.figure()
                 plt.step(bin_centers, Counts[0])
                 plt.yscale('log')
-                plt.show()
+                #plt.show()
                 plt.close()
             
             end = time.time()
@@ -243,7 +352,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=1, zmin=0, zmax=0.01, dec1=20, dec2=30, FluxLim=False,
-                             obs_year=1, Spectra=True, Plot=True, save=True, chooseHIMF=False)
+    MonteCarlo_HIMF_parallel(trials=1, zmin=0, zmax=0.7, dec1=20, dec2=80, FluxCut=1,
+                             obs_year=5, Spectra=True, Plot=True, save=False, chooseHIMF=False, minW50=25, confusion=True)
     
     

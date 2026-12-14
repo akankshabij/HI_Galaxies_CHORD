@@ -3,6 +3,8 @@ import time, sys
 import matplotlib.pyplot as plt
 from matplotlib.pyplot import cm
 import pickle
+import Galaxy_Functions as gf
+from CHORD_Sensitivity import *
 
 #Include the relevant cosmology
 def E(z):
@@ -69,6 +71,15 @@ def p_w_m(w,m):
     
     return gumbel(w,mu,beta)
 
+def HIMF_Jones(logMHI):
+
+    alpha = -1.25
+    phi_s = 4.5E-3
+    M_s = 10.**9.94
+
+    MHI = 10.**logMHI
+    return numpy.log(10.)*phi_s*((MHI/M_s)**(alpha+1))*numpy.exp(-MHI/M_s)
+
 def HIMF(logMHI):
 
     alpha = -1.33
@@ -76,55 +87,88 @@ def HIMF(logMHI):
     M_s = 10.**9.96
 
     MHI = 10.**logMHI
-
     return numpy.log(10.)*phi_s*((MHI/M_s)**(alpha+1))*numpy.exp(-MHI/M_s)
 
 def Sint(MHI, D, z):
     c = 2.356*10**5
     return MHI / ((1+z)*c*D**2)
 
-def det_lim_gen(w,D,z,f_b=1.):
-    #Returns the minimum detectable M_HI
-    #W50 is in km/s
-    #D is in Mpc
-    #S_rms is the noise per beam, per channel in mJy
-    #f_b is the fraction of the source within the beam
+def det_lim_gen_bij(w,D,z,f_b=1,D_C=None):
+    _, RMS_mJy, _ = build_survey(switch_int=7, obs_years=5, z=z, start=20, end=80)
+    #print(RMS_mJy)
+    MHI_lim = gf.estimate_MHImax(z=z, sigma=6, RMS_chan=RMS_mJy,  DeltaV=25, chan_width=gf.width_vel2freq(5))
+    return numpy.log10(MHI_lim)
+
+# def det_lim_gen(w,D,z,f_b=1.):
+#     #Returns the minimum detectable M_HI
+#     #W50 is in km/s
+#     #D is in Mpc
+#     #S_rms is the noise per beam, per channel in mJy
+#     #f_b is the fraction of the source within the beam
     
+#     v_ch = 299792.458*f_ch/1420405751.77 #w here is the intrinsic value
+#     DL = D*(1+z)
+    
+#     W50 = 10.**w
+    
+#     if Duffy_lim:
+#         f_smo = W50/(2.*v_ch)
+#     else:
+#         #f_smo = numpy.minimum(W50/(2.*v_ch),(10.**2.5)/(2.*v_ch))
+#         f_smo = numpy.minimum(W50/(v_ch),(10.**2.5)/(v_ch))
+    
+#     #Use the luminosity distance - this determines how bright it will appear
+#     #rms noise decreases like 1+z due to effective increase in the integration time
+#     #Beam size increases with z so the survey area is covered more at high z
+#     #This does not happen with a PAF as the beams won't be made to overlap
+#     if PAF:
+#         return numpy.log10((2.356E5)*(1.+z)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
+#     else:
+#         return numpy.log10((2.356E5)*SN_T*(DL**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
+
+def det_lim_gen(w,D,z,f_b=1.):
+    # #Returns the minimum detectable M_HI
+    # #W50 is in km/s
+    # #D is in Mpc
+    # #S_rms is the noise per beam, per channel in mJy
+    # #f_b is the fraction of the source within the beam
     v_ch = 299792.458*f_ch/1420405751.77 #w here is the intrinsic value
     
     W50 = 10.**w
     
     if Duffy_lim:
-        f_smo = W50/(2.*v_ch)
+       f_smo = W50/(2.*v_ch)
     else:
-        f_smo = numpy.minimum(W50/(2.*v_ch),(10.**2.5)/(2.*v_ch))
+        #f_smo = numpy.minimum(W50/(2.*v_ch),(10.**2.5)/(2.*v_ch))
+        f_smo = numpy.minimum(W50/(v_ch),(10.**2.5)/(v_ch))
+    # print("print D is ", D)
     
-    #Use the luminosity distance - this determines how bright it will appear
-    #rms noise decreases like 1+z due to effective increase in the integration time
-    #Beam size increases with z so the survey area is covered more at high z
-    #This does not happen with a PAF as the beams won't be made to overlap
+    # #Use the luminosity distance - this determines how bright it will appear
+    # #rms noise decreases like 1+z due to effective increase in the integration time
+    # #Beam size increases with z so the survey area is covered more at high z
+    # #This does not happen with a PAF as the beams won't be made to overlap
     if PAF:
         return numpy.log10((2.356E5)*(1.+z)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
     else:
         return numpy.log10((2.356E5)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
 
-def det_test_gen(m,w,D,z,f_b=1.):
+# def det_test_gen(m,w,D,z,f_b=1.):
     
-    v_ch = 299792.458*f_ch/1420405751.77 #w here is the intrinsic value
+#     v_ch = 299792.458*f_ch/1420405751.77 #w here is the intrinsic value
     
-    W50 = 10.**w
+#     W50 = 10.**w
     
-    if Duffy_lim:
-        f_smo = W50/(2.*v_ch)
-    else:
-        f_smo = numpy.minimum(W50/(2.*v_ch),(10.**2.5)/(2.*v_ch))
+#     if Duffy_lim:
+#         f_smo = W50/(2.*v_ch)
+#     else:
+#         f_smo = numpy.minimum(W50/(2.*v_ch),(10.**2.5)/(2.*v_ch))
     
-    if PAF:
-        m_cut = numpy.log10((2.356E5)*(1+z)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
-    else:
-        m_cut = numpy.log10((2.356E5)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
+#     if PAF:
+#         m_cut = numpy.log10((2.356E5)*(1+z)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
+#     else:
+#         m_cut = numpy.log10((2.356E5)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
     
-    return numpy.array(numpy.greater_equal(m,m_cut),dtype='float')
+#     return numpy.array(numpy.greater_equal(m,m_cut),dtype='float')
 
 def det_test_frac(m1,m2,frac=0.1):
     #Simply tests whether the second source is above a fraction of the mass of the first
@@ -210,7 +254,120 @@ def m_av_mod(y,x,n):
     
     return a*((2.*numpy.pi*n)/((alpha+2.)*(alpha+3.)*r**alpha)) * ( (y/b)*((x/a)**2.)*((r)**alpha)*(alpha+2.)*(alpha+3.) + 2.*(y/b)*((x/a)**(2.+alpha))*(alpha+3.)*scipy.special.hyp2f1(0.5,-1.-(alpha/2.),1.5,-(y*a/(x*b))**2.) - 2.*(y/b)**(alpha+3.) )
 
-def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5.0, m_maxtest=12.0):
+# def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000):
+#     '''Carries out an MC integration to find the expected number of sources in the cylindrical volume.'''
+    
+#     w2_min = numpy.log10(15.)
+#     w2_max = 3.
+    
+#     rands = numpy.random.uniform(0.,1.,(2,len(w1_vals),N_rands))
+    
+#     w2_vals = w2_min + (w2_max-w2_min)*rands[0]
+    
+#     if M_det:
+#         m_min = max(6.2,det_lim_gen(numpy.log10(15.),D,z))
+#     elif M_62:
+#         m_min = 6.2
+#     elif Ms_01:
+#         m_min = 8.96
+#     elif M_01:
+#         m_min = max(6.2,min(m1_vals)-1.)
+    
+#     m_max = 11.
+    
+#     m_vals = m_min + (m_max-m_min)*rands[1]
+    
+#     w_tot = 10.**numpy.transpose(numpy.tile(w1_vals,(N_rands,1))) + 10.**w2_vals
+    
+#     if M_det:
+#         vals = numpy.sum(det_test_gen(m_vals,w2_vals,D,z)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam,1.),axis=1)
+#     elif M_62:
+#         vals = numpy.sum(HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam,1.),axis=1)
+#     elif Ms_01:
+#         vals = numpy.sum(HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam,1.),axis=1)
+#     elif M_01:
+#         vals = numpy.sum(det_test_frac(numpy.transpose(numpy.tile(m1_vals,(N_rands,1))),m_vals,frac=0.1)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam,1.),axis=1)
+
+#     vol = (m_max-m_min)*(w2_max-w2_min)
+    
+#     vals = vals*vol/float(N_rands)
+    
+#     return vals
+
+# def P_blend(D,z,D_beam,N_rands=1000,den=False,RFI=False):
+    
+#     #####
+#     #Section for using density field and RFI
+#     n_MHI_fac1 = 1.
+#     n_MHI_fac2 = 1.
+#     n_MHI_frac = 1.
+#     if den:
+#         norm = 0.
+#         cnt = 0.
+#         for i in range(len(overden)):
+#             if z - z_step/2. <= z_list[i] < z + z_step/2.:
+#                 norm += (1.+overden[i])
+#                 cnt += 1.
+#         if cnt == 0.:
+#             cnt = 1.
+#         if norm == 0.:
+#             norm = 1.
+#         n_MHI_fac1 = norm/cnt
+
+#     if RFI:
+#         norm = 0.
+#         cnt = 0.
+#         for i in range(len(RFImean)):
+#             if z - z_step/2. <= z_list[i] < z + z_step/2.:
+#                 norm += RFImean[i]
+#                 cnt += 1.
+#         if cnt == 0.:
+#             cnt = 1.
+#         if norm == 0.:
+#             norm = 1.
+#         n_MHI_fac2 = norm/cnt
+        
+#     n_MHI_frac = n_MHI_fac1*n_MHI_fac2
+#     #n_MHI_frac = a40_den_corr[int((z*3.E5)/500.)]
+#     #####
+    
+#     w1_min = numpy.log10(15.)
+#     w1_max = 3.
+    
+#     rands = numpy.zeros((2,N_rands))
+    
+#     for i in range(2):
+#         rands[i] = numpy.random.uniform(0.,1.,N_rands)
+    
+#     w1_vals = w1_min + (w1_max-w1_min)*rands[1]
+    
+#     m_min = max(6.2,det_lim_gen(numpy.log10(15.),D,z))
+#     m_max = 11.
+    
+#     if m_min > m_max:
+#         return 0.
+    
+#     m1_vals = m_min + (m_max-m_min)*rands[0]
+    
+#     t0 = time.time()
+#     #N_vals = numpy.array(map(lambda x: N_exp_old(D,z,x,D_beam,N_rands/100),w1_vals))
+#     N_vals = n_MHI_frac*N_exp(D,z,m1_vals,w1_vals,D_beam,int(N_rands/10000))
+#     t1 = time.time()
+    
+#     val = numpy.sum(det_test_gen(m1_vals,w1_vals,D,z)*HIMF(m1_vals)*p_w_m(w1_vals,m1_vals)*(1. - numpy.exp(-N_vals)))
+        
+#     vol = (m_max-m_min)*(w1_max-w1_min)
+
+#     val = numpy.divide(val,n_MHI_dist(D,z))
+    
+#     val = val*vol/float(N_rands)
+#     t2 = time.time()
+#     #print t1-t0
+#     #print t2-t1
+    
+#     return val, numpy.mean(N_vals)
+
+def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5, m_maxtest=12.0):
     '''Carries out an MC integration to find the expected number of sources in the cylindrical volume.'''
     
     w2_min = numpy.log10(15.)
@@ -221,13 +378,14 @@ def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5.0, m_maxtest=12.0)
     w2_vals = w2_min + (w2_max-w2_min)*rands[0]
     
     if M_det:
-        m_min = max(5,det_lim_gen(numpy.log10(15.),D,z))
+        #m_min = max(5,det_lim_gen(numpy.log10(15.),D,z))
+        m_min = max(m_mintest,det_lim_gen(numpy.log10(15.),D,z))
     elif M_62:
         m_min = m_mintest
     elif Ms_01:
         m_min = 8.96
     elif M_01:
-        m_min = max(5,min(m1_vals)-1.)
+        m_min = max(m_mintest,min(m1_vals)-1.)
     
     m_max = 12.
     if M_62:
@@ -302,8 +460,8 @@ def P_blend(D,z,D_beam,N_rands=1000,den=False,RFI=False,m_mintest=5.0, m_maxtest
     
     w1_vals = w1_min + (w1_max-w1_min)*rands[1]
     
-    m_min = max(5,det_lim_gen(numpy.log10(15.),D,z))
-    m_max = 11.
+    m_min = max(m_mintest,det_lim_gen(numpy.log10(15.),D,z))
+    m_max = 12.
     
     if m_min > m_max:
         return 0.
@@ -312,7 +470,8 @@ def P_blend(D,z,D_beam,N_rands=1000,den=False,RFI=False,m_mintest=5.0, m_maxtest
     
     t0 = time.time()
     #N_vals = numpy.array(map(lambda x: N_exp_old(D,z,x,D_beam,N_rands/100),w1_vals))
-    N_vals = n_MHI_frac*N_exp(D,z,m1_vals,w1_vals,D_beam,int(N_rands/10000),m_mintest=m_mintest, m_maxtest=m_maxtest)
+    #N_vals = n_MHI_frac*N_exp(D,z,m1_vals,w1_vals,D_beam,int(N_rands/1000),m_mintest=m_mintest, m_maxtest=m_maxtest)
+    N_vals = n_MHI_frac*N_exp(D,z,m1_vals,w1_vals,D_beam,int(N_rands/10),m_mintest=m_mintest, m_maxtest=m_maxtest)
     #print(N_vals)
     t1 = time.time()
     
@@ -327,7 +486,10 @@ def P_blend(D,z,D_beam,N_rands=1000,den=False,RFI=False,m_mintest=5.0, m_maxtest
     #print t1-t0
     #print t2-t1
     
-    return val, numpy.mean(N_vals)
+    return val, N_vals
+
+
+
 
 #Set the rms noise per beam, per channel for the relevant survey
 #Also set the channel width
@@ -344,8 +506,8 @@ PAF = False #This means only ASKAP PAFs, others may be set up differently
 
 #Only one can be set to True
 #Determine if blends are with other detections, all HI galaxies, galaxy above 0.1M*
-M_det = True
-M_62 = False
+M_det = False
+M_62 = True
 Ms_01 = False
 M_01 = False
 
