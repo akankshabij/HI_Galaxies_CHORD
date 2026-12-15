@@ -11,7 +11,7 @@ def Draw_Stack(MHI, W50, z, ra, dec, trails=1):
 
     D_beam = phys_size((beam/60.)*numpy.pi/180.,z)
     # calculate how number of sources in beam 
-    N = N_exp(DC,z,[np.log10(MHI)],[np.log10(W50)],D_beam/2,1000)
+    N = N_exp(DC,z,[np.log10(MHI)],[np.log10(W50)],D_beam,1000)
     #print("N is ", N)
     beam_ang = (beam/60.)*(1+z)
     #print(f"angular beam at z={z} is {beam_ang} degrees")
