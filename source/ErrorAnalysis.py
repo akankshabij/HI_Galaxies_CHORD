@@ -346,7 +346,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 #plt.xlim(10.3,11.3)
                 plt.yscale('log')
                 plt.legend()
-                plt.title('5 year obs, sigma=6')
+                plt.title('5 year obs, sigma=4, sigma_cut=10')
                 #plt.show()
                 plt.savefig('Plots/HIMF_check_confusion.png')
 
