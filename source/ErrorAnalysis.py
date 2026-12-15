@@ -169,7 +169,7 @@ def MonteCarlo_HIMF(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, sigma=6, ob
     #arr = np.load('catalogs_output/phi_counts.npy')
     #print(arr.shape)
     
-def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, sigma=6, FluxCut=1,
+def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, sigma=6, sigma_cut=6, FluxCut=1,
                              obs_year=5, Spectra=False, Plot=False, chooseHIMF=True, save=True, minW50=24, confusion=False):
     comm = MPI.COMM_WORLD
     rank = comm.Get_rank()
@@ -217,7 +217,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
 
         catalog = Gen_Catalog(zmax=zmax, dec1=dec1, dec2=dec2, zmin=zmin, save=False, 
                             phi_s=phi_s, alpha=alpha, M_s=M_s, FluxCut=FluxCut, obs_year=obs_year, 
-                            comm=comm, gather=False, minW50=minW50)
+                            comm=comm, gather=False, minW50=minW50, sigma_int=sigma)
         # cutoff catalog
         
         MHI = catalog[0] ; W50 = catalog[3] ; D = catalog[6] ; z = catalog[8] ; ra = catalog[4] ; dec = catalog[5]  
@@ -282,8 +282,8 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 # print("W50 SNR was", SNR[j])
                 # print("SNR ratio ", SNR[j]/SNR_spectra[j])
 
-        mask_spectra = (SNR_spectra > 6) 
-        mask = (SNR_confusion > 6) 
+        mask_spectra = (SNR_spectra > sigma_cut) 
+        mask = (SNR_confusion > sigma_cut) 
         print("number of detections with spectra", catalog[:,mask].shape[1], flush=True)
         if save:
             np.save("5yr_z0p3to0p6_SpectraSNR_catalog.npy", np.asarray([MHI, D, z, SNR_spectra]))
@@ -293,8 +293,8 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
         #print("S21_lim is ", S21_lim)
         #print("upchan res is ", upchan_res)
 
-        Vmax = Vmax_corr(SNR_spectra[mask_spectra], z[mask_spectra], sigma, solidang, zsurvey=zmax, zmin=zmin)
-        Vmax_confusion = Vmax_corr(SNR_confusion[mask], z[mask], sigma, solidang, zsurvey=zmax, zmin=zmin)
+        Vmax = Vmax_corr(SNR_spectra[mask_spectra], z[mask_spectra], sigma_cut, solidang, zsurvey=zmax, zmin=zmin)
+        Vmax_confusion = Vmax_corr(SNR_confusion[mask], z[mask], sigma_cut, solidang, zsurvey=zmax, zmin=zmin)
         #print("z min detection", np.min(z[mask]))
 
         #mask2 = z > 0.05
@@ -339,17 +339,16 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 #phi_confusion[i][Counts_confusion[i] < 10] = np.nan
                 #print("phi is ", phi[i])
                 #print("Counts is ", Counts[i])
-                plt.scatter(bin_centers, phi[i], label='spectra without confusion')
-                plt.scatter(bin_centers, phi_confusion[i], color='red', label='spectra with confusion')
+                plt.scatter(bin_centers, phi[i], label='spectra without confusion', s=6)
+                plt.scatter(bin_centers, phi_confusion[i], color='red', label='spectra with confusion', s=6)
                 plt.ylabel('$\phi(M_{HI})h_{70}^{-3}$[Mpc$^{-3}$ dex$^{-1}$]')
                 plt.xlabel('log($M_{HI}h^{2}_{70}/M_{\odot}$)')
                 #plt.xlim(10.3,11.3)
                 plt.yscale('log')
                 plt.legend()
                 plt.title('5 year obs, sigma=6')
-                plt.savefig('Plots/HIMF_check_confusion.png')
                 #plt.show()
-
+                plt.savefig('Plots/HIMF_check_confusion.png')
 
                 plt.figure()
                 plt.step(bin_centers, Counts[0])
@@ -362,7 +361,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=1, zmin=0, zmax=1, dec1=20, dec2=80, FluxCut=1, sigma=6,
+    MonteCarlo_HIMF_parallel(trials=1, zmin=0, zmax=1, dec1=20, dec2=80, FluxCut=1, sigma=6, sigma_cut=6,
                              obs_year=5, Spectra=True, Plot=True, save=False, chooseHIMF=False, minW50=25, confusion=True)
     
     
