@@ -264,9 +264,10 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                         MHI_confusion[j] = get_MHI_freq(f, final_spectra, z=z[j])
                         #print("SNR before confusion", SNR_spectra[j])
                         #print("SNR after confusion", SNR_confusion[j])
-                        if confusionCorrect and (z[j] > 0.3):
+                        if confusionCorrect:
                             Mstack_avg = Mstack_Jones2016(z[j], beam=4, zevo=False)
-                            MHI_confusion[j] = MHI_confusion[j] - Mstack_avg
+                            if (MHI_confusion[j] > Mstack_avg):
+                                MHI_confusion[j] = MHI_confusion[j] - Mstack_avg
                         #SNR_confusion[j] = 
                         #print("Final SNR is ", finalSNR)
                         #print("first SNR was ", SNR_spectra[j])
