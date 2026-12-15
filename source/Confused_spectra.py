@@ -11,7 +11,7 @@ def Draw_Stack(MHI, W50, z, ra, dec, trails=1):
 
     D_beam = phys_size((beam/60.)*numpy.pi/180.,z)
     # calculate how number of sources in beam 
-    N = N_exp(DC,z,[np.log10(MHI)],[np.log10(W50)],D_beam,1000)
+    N = N_exp(DC,z,[np.log10(MHI)],[np.log10(W50)],D_beam/2,1000)
     #print("N is ", N)
     beam_ang = (beam/60.)*(1+z)
     #print(f"angular beam at z={z} is {beam_ang} degrees")
@@ -46,6 +46,29 @@ def Draw_Stack(MHI, W50, z, ra, dec, trails=1):
     #print("MHI_stack is ", np.log10(MHI_stack))
     #print("Error in mass", (MHI_stack+MHI)/MHI)
     return samples
+
+def Mstack_Jones2016(z, beam, zevo=False):
+    v_win = 300
+    H0 = 70
+    O_m = 0.2814
+    O_L = 1.-O_m
+    c = 299792.458 #km/s
+    O_HI = 3.9E-4
+    G = 6.67E-11
+
+    rho_c_0 = 3.*((H0/3.086E19)**2.)/(8.*numpy.pi*G)
+    rho_HI_0 = O_HI*rho_c_0*(((3.086E22)**3.)/2.E30) #M_sol/Mpc^3
+
+    DC = cosmo.comoving_distance(z).to_value(u.Mpc)
+    D_beam = phys_size((beam/60.)*numpy.pi/180.,z)
+    if zevo:
+        z_evo = E(z_list)**2.
+    else:
+        z_evo = 1
+
+    v_eff = m_av_mod(v_win/H0,D_beam/2.,1)
+    Mstack = z_evo*v_eff*rho_HI_0
+    return Mstack
 
 def plot_beamsize():
     z_list = np.arange(1e-3, 1, 1e-2)

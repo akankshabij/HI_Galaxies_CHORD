@@ -170,7 +170,8 @@ def MonteCarlo_HIMF(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, sigma=6, ob
     #print(arr.shape)
     
 def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, sigma=6, sigma_cut=6, FluxCut=1,
-                             obs_year=5, Spectra=False, Plot=False, chooseHIMF=True, save=True, minW50=24, confusion=False):
+                             obs_year=5, Spectra=False, Plot=False, chooseHIMF=True, save=True, 
+                             minW50=24, confusion=False, confusionCorrect=True):
     comm = MPI.COMM_WORLD
     rank = comm.Get_rank()
     size = comm.Get_size()
@@ -263,6 +264,9 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                         MHI_confusion[j] = get_MHI_freq(f, final_spectra, z=z[j])
                         #print("SNR before confusion", SNR_spectra[j])
                         #print("SNR after confusion", SNR_confusion[j])
+                        if confusionCorrect:
+                            Mstack_avg = Mstack_Jones2016(z[j], beam=4, zevo=False)
+                            MHI_confusion[j] = MHI_confusion[j] - Mstack_avg
                         #SNR_confusion[j] = 
                         #print("Final SNR is ", finalSNR)
                         #print("first SNR was ", SNR_spectra[j])
@@ -346,7 +350,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 #plt.xlim(10.3,11.3)
                 plt.yscale('log')
                 plt.legend()
-                plt.title('5 year obs, sigma=4, sigma_cut=10')
+                plt.title('5 year obs, sigma=4, sigma_cut=10, Mass correct')
                 #plt.show()
                 plt.savefig('Plots/HIMF_check_confusion.png')
 
@@ -361,7 +365,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=1, zmin=0, zmax=1, dec1=20, dec2=80, FluxCut=1, sigma=4, sigma_cut=10,
+    MonteCarlo_HIMF_parallel(trials=1, zmin=0, zmax=1, dec1=20, dec2=80, FluxCut=1, sigma=6, sigma_cut=6, confusionCorrect=True,
                              obs_year=5, Spectra=True, Plot=True, save=False, chooseHIMF=False, minW50=25, confusion=True)
     
     

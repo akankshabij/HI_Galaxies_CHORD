@@ -9,6 +9,7 @@ import matplotlib as mpl
 import sys
 sys.path.append('/Users/akankshabij/Documents/PhD/Scripts/HI_stack_confusion/code')
 import Galaxy_Functions as gf
+from Confused_spectra import *
 
 z_step = 1000./300000.
 zstart=z_step/2
@@ -295,7 +296,6 @@ def plot_Confusion_MHI(MHI_catfile, MHI_blendfile):
     #np.save('fractionBlends_Detection_zwidths.npy', fraction_blends)
     np.save('fractionBlends_10pDetection_zwidths.npy', fraction_blends)
 
-#def Mstack_Jones2016()
 
 def Mint_confused(z,D_beam,N_rands=1000,m_min=5.,m_max=12.):
 
@@ -320,7 +320,7 @@ def Mint_confused(z,D_beam,N_rands=1000,m_min=5.,m_max=12.):
 
     #vals = numpy.sum((10.**m_vals)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/70.,D_beam/2,1.)*E(z)**2,axis=1)
     #vals = numpy.sum(HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/70.,D_beam/2,1.)*(1+z),axis=1)
-    vals = numpy.sum((10.**m_vals)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/70.,D_beam/2,1.)*(1+z),axis=1)
+    vals = numpy.sum((10.**m_vals)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/70.,D_beam/2,1.),axis=1)
 
     vol = (m_max-m_min)*(w2_max-w2_min)
 
@@ -348,7 +348,7 @@ def Mint_confused2(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5, m_maxtes
     # modifying by w_tot = wtot*(1+z) for observed widths rather than at-rest widths (changed by Akanksha):
     w_tot = (1+z)*w_tot
 
-    Mvals = numpy.sum((10**m_vals)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam/2,1.)*(1+z),axis=1)
+    Mvals = numpy.sum((10**m_vals)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam/2,1.),axis=1)
 
     vol = (m_max-m_min)*(w2_max-w2_min)
 
@@ -413,6 +413,7 @@ def calc_Mstack(Nruns=1000):
     Nvals_list = numpy.zeros((len(z_list), Nruns))
     #Nvals_list = numpy.zeros(len(z_list))
     Mstack_Mlim = np.zeros((len(z_list),Nruns))
+    Mstack_rewrite = np.zeros(len(z_list))
 
     #for j in range(len(mass)):
     for i in range(len(p_list)):
@@ -436,6 +437,7 @@ def calc_Mstack(Nruns=1000):
         MHI_stack[i] = Mint_confused(z_list[i],D_beam,N_rands=Nruns,m_min=5.,m_max=12.)
         #MHI_stack[i] = P_confused(D,z_list[i],D_beam,1000,m_mintest=5.0, m_maxtest=12.0)
         Mstack_Mlim[i] = MHI_stack[i]/(10**M_lim)
+        Mstack_rewrite[i] = Mstack_Jones2016(z=z_list[i], beam=4)
         
         sys.stdout.write('\r')
         sys.stdout.write(str('100% complete'))
@@ -475,6 +477,7 @@ def calc_Mstack(Nruns=1000):
     plt.figure(figsize=[5,4], dpi=200)
     plt.plot(z_list, np.mean(MHI_stack, axis=1), label='MJones 2015 - updated')
     plt.plot(MJ_Mstack[0], MJ_Mstack[1], label='MJones 2016')
+    plt.plot(z_list, Mstack_rewrite, label='No redshift evolution')
     plt.legend()
     plt.xlabel('Redshift z')
     plt.ylabel('M_stack')
