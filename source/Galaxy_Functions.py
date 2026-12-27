@@ -26,6 +26,9 @@ C21 = (2.356 * 10**5) * u.solMass * u.Mpc**-2 * (u.Jy*u.km/u.s)**-1
 # coarse chan wdith 
 chan_width = ((1600/8192)*u.MHz).to_value(u.Hz) # or 1200/6144
 
+#21-cm emission frequency in Hz
+f21_Hz = 1420405751.768
+
 def mid_bin(var):
     return (var[1:] + var[:-1])/2
 
@@ -75,7 +78,8 @@ def set_cosmology(h=0.7, om=0.315):
     cosmo = FlatLambdaCDM(H0=H0, Om0=om)
     return cosmo
 
-cosmo=cosmo_Jones2018 = set_cosmology(h=0.697, om=0.2814)
+cosmo=set_cosmology()
+#cosmo=cosmo_Jones2018 = set_cosmology(h=0.697, om=0.2814)
 # cosmo_P2018
 
 def comoving_volume(zmax, zmin=0, zstep=1e-3, solidang=4*np.pi):
@@ -238,6 +242,13 @@ def estimate_MHImax(z, sigma, RMS_chan, DeltaV, chan_width=chan_width, D_C=None)
     #MHImax2 = (2.35*10**5)*(sigma*RMS_chan)*(D_L**2)*(np.sqrt(c.c.to_value(u.km/u.s)*chan_width*DeltaV/((1+z)*1420.405751768*1e6)))
     #MHImax = (2.35*10**5)*(sigma*RMS_chan)*(D_C**2)*np.sqrt(DeltaV/5)
     return MHImax
+
+def estimate_W50det(MHI, z, RMS_mJy, sigma, chan_width):
+    C = 2.92*10**-4
+    RMS_chan = RMS_mJy*1e-3 # convert from mJy to Jy
+    D_L = cosmo.luminosity_distance(z).to_value(u.Mpc)
+    W50 = (C*MHI/(RMS_chan*sigma*D_L**2))**2 * ((1+z)/chan_width)
+    return W50
     
 def Vmax_correct(catalog_file, sigma=6, RMS=0.1, fromD=True, mockAlf=False, solidang=None):
     catalog = np.load(catalog_file)

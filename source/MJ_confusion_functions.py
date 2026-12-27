@@ -10,8 +10,12 @@ from CHORD_Sensitivity import *
 def E(z):
     
     #WMAP9
-    H0 = 69.7 #km/s/Mpc
-    O_m = 0.2814
+    # H0 = 69.7 #km/s/Mpc
+    # O_m = 0.2814
+
+    H0 = 70 #km/s/Mpc
+    O_m = 0.315
+
     O_L = 1.-O_m
     c = 299792.458 #km/s
     
@@ -20,8 +24,12 @@ def E(z):
 def co_dist(z):
     
     #WMAP9
-    H0 = 69.7 #km/s/Mpc
-    O_m = 0.2814
+    # H0 = 69.7 #km/s/Mpc
+    # O_m = 0.2814
+
+    H0 = 70 #km/s/Mpc
+    O_m = 0.315
+
     O_L = 1.-O_m
     c = 299792.458 #km/s
     
@@ -50,28 +58,28 @@ def skewnormal(x,alpha,omega,xi,A):
 def gauss(x,mu,sig):
     '''Normal distribution truncated at x = log10(15) and x = 3, scaled such that it always integrates to 1.'''
     
-    A = 2./(scipy.special.erf((3.-mu)/(sig*numpy.sqrt(2.))) - scipy.special.erf((numpy.log10(15.)-mu)/(sig*numpy.sqrt(2.))))
+    A = 2./(scipy.special.erf((3.-mu)/(sig*numpy.sqrt(2.))) - scipy.special.erf((numpy.log10(25.)-mu)/(sig*numpy.sqrt(2.))))
     
-    return A*numpy.array(numpy.greater(x,numpy.log10(15.)),dtype='float')*numpy.array(numpy.greater(3.,x),dtype='float')*numpy.exp(-((x-mu)**2.)/(2.*sig*sig))/(sig*numpy.sqrt(2.*numpy.pi))
+    return A*numpy.array(numpy.greater(x,numpy.log10(25.)),dtype='float')*numpy.array(numpy.greater(3.,x),dtype='float')*numpy.exp(-((x-mu)**2.)/(2.*sig*sig))/(sig*numpy.sqrt(2.*numpy.pi))
 
 def gumbel(x,mu,beta):
     
     zm = -(x-mu)/beta
     
-    A = 1./(numpy.exp(-numpy.exp((numpy.log10(15.)-mu)/beta)) - numpy.exp(-numpy.exp((3.-mu)/beta)))
+    A = 1./(numpy.exp(-numpy.exp((numpy.log10(25.)-mu)/beta)) - numpy.exp(-numpy.exp((3.-mu)/beta)))
       
-    return A*numpy.array(numpy.greater(x,numpy.log10(15.)),dtype='float')*numpy.array(numpy.greater(3.,x),dtype='float')*(1./beta)*numpy.exp(-(zm + numpy.exp(-zm)))
+    return A*numpy.array(numpy.greater(x,numpy.log10(25.)),dtype='float')*numpy.array(numpy.greater(3.,x),dtype='float')*(1./beta)*numpy.exp(-(zm + numpy.exp(-zm)))
 
 def p_w_m(w,m):
     '''Returns the probability that a given galaxy of HI mass 10^m has a velocity width of 10^w'''
     
-    mu = numpy.maximum(numpy.log10(15.),0.32184878*m - 0.72761855)
+    mu = numpy.maximum(numpy.log10(25.),0.32184878*m - 0.72761855)
     beta = numpy.minimum(-0.01580308*m + 0.31601693, -0.05778951*m + 0.72890471)
     
     
     return gumbel(w,mu,beta)
 
-def HIMF_Jones(logMHI):
+def HIMF(logMHI):
 
     alpha = -1.25
     phi_s = 4.5E-3
@@ -80,7 +88,7 @@ def HIMF_Jones(logMHI):
     MHI = 10.**logMHI
     return numpy.log(10.)*phi_s*((MHI/M_s)**(alpha+1))*numpy.exp(-MHI/M_s)
 
-def HIMF(logMHI):
+def HIMF_Martin2010(logMHI):
 
     alpha = -1.33
     phi_s = 4.8E-3
@@ -93,40 +101,39 @@ def Sint(MHI, D, z):
     c = 2.356*10**5
     return MHI / ((1+z)*c*D**2)
 
-def det_lim_gen_bij(w,D,z,f_b=1,D_C=None):
+def det_lim_gen(w,D,z,f_b=1,D_C=None):
+    W50 = 10**w
     _, RMS_mJy, _ = build_survey(switch_int=7, obs_years=5, z=z, start=20, end=80)
     #print(RMS_mJy)
-    MHI_lim = gf.estimate_MHImax(z=z, sigma=6, RMS_chan=RMS_mJy,  DeltaV=25, chan_width=gf.width_vel2freq(5))
+    MHI_lim = gf.estimate_MHImax(z=z, sigma=6, RMS_chan=RMS_mJy,  DeltaV=W50, chan_width=gf.width_vel2freq(5))
     return numpy.log10(MHI_lim)
 
-# def det_lim_gen(w,D,z,f_b=1.):
-#     #Returns the minimum detectable M_HI
-#     #W50 is in km/s
-#     #D is in Mpc
-#     #S_rms is the noise per beam, per channel in mJy
-#     #f_b is the fraction of the source within the beam
+def det_lim_gen_Jones(w,D,z,f_b=1.):
+    #Returns the minimum detectable M_HI
+    #W50 is in km/s
+    #D is in Mpc
+    #S_rms is the noise per beam, per channel in mJy
+    #f_b is the fraction of the source within the beam
     
-#     v_ch = 299792.458*f_ch/1420405751.77 #w here is the intrinsic value
-#     DL = D*(1+z)
+    v_ch = 299792.458*f_ch/1420405751.77 #w here is the intrinsic value
     
-#     W50 = 10.**w
+    W50 = 10.**w
     
-#     if Duffy_lim:
-#         f_smo = W50/(2.*v_ch)
-#     else:
-#         #f_smo = numpy.minimum(W50/(2.*v_ch),(10.**2.5)/(2.*v_ch))
-#         f_smo = numpy.minimum(W50/(v_ch),(10.**2.5)/(v_ch))
+    if Duffy_lim:
+        f_smo = W50/(2.*v_ch)
+    else:
+        f_smo = numpy.minimum(W50/(2.*v_ch),(10.**2.5)/(2.*v_ch))
     
-#     #Use the luminosity distance - this determines how bright it will appear
-#     #rms noise decreases like 1+z due to effective increase in the integration time
-#     #Beam size increases with z so the survey area is covered more at high z
-#     #This does not happen with a PAF as the beams won't be made to overlap
-#     if PAF:
-#         return numpy.log10((2.356E5)*(1.+z)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
-#     else:
-#         return numpy.log10((2.356E5)*SN_T*(DL**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
+    #Use the luminosity distance - this determines how bright it will appear
+    #rms noise decreases like 1+z due to effective increase in the integration time
+    #Beam size increases with z so the survey area is covered more at high z
+    #This does not happen with a PAF as the beams won't be made to overlap
+    if PAF:
+        return numpy.log10((2.356E5)*(1.+z)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
+    else:
+        return numpy.log10((2.356E5)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
 
-def det_lim_gen(w,D,z,f_b=1.):
+def det_lim_gen_JonesModified(w,D,z,f_b=1.):
     # #Returns the minimum detectable M_HI
     # #W50 is in km/s
     # #D is in Mpc
@@ -152,30 +159,53 @@ def det_lim_gen(w,D,z,f_b=1.):
     else:
         return numpy.log10((2.356E5)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.*(1+z)))
 
-# def det_test_gen(m,w,D,z,f_b=1.):
+def det_test_gen_Jones(m,w,D,z,f_b=1.):
     
-#     v_ch = 299792.458*f_ch/1420405751.77 #w here is the intrinsic value
+    v_ch = 299792.458*f_ch/1420405751.77 #w here is the intrinsic value
     
-#     W50 = 10.**w
+    W50 = 10.**w
     
-#     if Duffy_lim:
-#         f_smo = W50/(2.*v_ch)
-#     else:
-#         f_smo = numpy.minimum(W50/(2.*v_ch),(10.**2.5)/(2.*v_ch))
+    if Duffy_lim:
+        f_smo = W50/(2.*v_ch)
+    else:
+        f_smo = numpy.minimum(W50/(2.*v_ch),(10.**2.5)/(2.*v_ch))
     
-#     if PAF:
-#         m_cut = numpy.log10((2.356E5)*(1+z)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
-#     else:
-#         m_cut = numpy.log10((2.356E5)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
+    if PAF:
+        m_cut = numpy.log10((2.356E5)*(1+z)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
+    else:
+        m_cut = numpy.log10((2.356E5)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.))
     
-#     return numpy.array(numpy.greater_equal(m,m_cut),dtype='float')
+    return numpy.array(numpy.greater_equal(m,m_cut),dtype='float')
+
+def det_test_gen(m,w,D,z,f_b=1.):
+    
+    m_cut = det_lim_gen(w,D,z,f_b=1,D_C=None)
+    
+    return numpy.array(numpy.greater_equal(m,m_cut),dtype='float')
 
 def det_test_frac(m1,m2,frac=0.1):
     #Simply tests whether the second source is above a fraction of the mass of the first
     
     return numpy.array(numpy.greater_equal(m2,numpy.maximum(5,m1+numpy.log10(frac))),dtype='float')
 
-def w_for_det_gen(m,D,z,f_b=1.):
+def w_for_det_gen_JonesModified(m,D,z,f_b=1.):
+    
+    v_ch = 299792.458*f_ch/1420405751.77 #This is for the intrinsic velocity width
+    
+    M_HI = 10.**m
+    
+    if Duffy_lim:
+        if PAF:
+            return numpy.log10(((1000.*f_b*M_HI/((2.356E5)*SN_T*(1+z)*(D**2.)*S_rms*numpy.sqrt(v_ch))))**2.)
+        else:
+            return numpy.log10(((1000.*f_b*M_HI/((2.356E5)*SN_T*(D**2.)*S_rms*numpy.sqrt(v_ch))))**2.)
+    else:
+        if PAF:
+            return numpy.log10(min((1000.*f_b*M_HI*numpy.sqrt((10.**2.5)/(v_ch))/((2.356E5)*SN_T*(1+z)*(D**2.)*S_rms)),((1000.*f_b*M_HI/((2.356E5)*SN_T*(1+z)*(D**2.)*S_rms*numpy.sqrt(v_ch))))**2.))
+        else:
+            return numpy.log10(min((1000.*f_b*M_HI*numpy.sqrt((10.**2.5)/(v_ch))/((2.356E5)*SN_T*(D**2.)*S_rms)),((1000.*f_b*M_HI/((2.356E5)*SN_T*(D**2.)*S_rms*numpy.sqrt(v_ch))))**2.))
+
+def w_for_det_gen_Jones(m,D,z,f_b=1.):
     
     v_ch = 299792.458*f_ch/1420405751.77 #This is for the intrinsic velocity width
     
@@ -191,27 +221,45 @@ def w_for_det_gen(m,D,z,f_b=1.):
             return numpy.log10(min((1000.*f_b*M_HI*numpy.sqrt((10.**2.5)/(2.*v_ch))/((2.356E5)*SN_T*(1+z)*(D**2.)*S_rms)),((1000.*f_b*M_HI/((2.356E5)*SN_T*(1+z)*(D**2.)*S_rms*numpy.sqrt(2.*v_ch))))**2.))
         else:
             return numpy.log10(min((1000.*f_b*M_HI*numpy.sqrt((10.**2.5)/(2.*v_ch))/((2.356E5)*SN_T*(D**2.)*S_rms)),((1000.*f_b*M_HI/((2.356E5)*SN_T*(D**2.)*S_rms*numpy.sqrt(2.*v_ch))))**2.))
-    
+
+def w_for_det_gen(m,D,z,f_b=1.):
+    MHI = 10.**m
+    _, RMS_mJy, _ = build_survey(switch_int=7, obs_years=5, z=z, start=20, end=80)
+    W50 = estimate_W50det(MHI, z, RMS_mJy=RMS_mJy, sigma=6, chan_width=gf.width_vel2freq(5))
+    return np.log10(W50)
+
 def p_m_D(m,D,z):
     #Returns the probability that a galaxy of mass m will be detectable once it's velocity width is drawn from the distribution
     
     w = w_for_det_gen(m,D,z)
     
-    if w < numpy.log10(15.):
+    if w < numpy.log10(25.):
         return 0.
     if w > 3.:
         return 1.
     
-    mu = numpy.maximum(numpy.log10(15.),0.32184878*m - 0.72761855)
+    mu = numpy.maximum(numpy.log10(25.),0.32184878*m - 0.72761855)
     beta = numpy.minimum(-0.01580308*m + 0.31601693, -0.05778951*m + 0.72890471)
     
     zm = (mu-w)/beta
     zmin = (mu-3.)/beta
-    zmax = (mu-numpy.log10(15.))/beta
+    zmax = (mu-numpy.log10(25.))/beta
     
     return (numpy.exp(-numpy.exp(-zmax))-numpy.exp(-numpy.exp(-zm)))/(numpy.exp(-numpy.exp(-zmax))-numpy.exp(-numpy.exp(-zmin)))
 
 def n_MHI_dist(D,z):
+    #Returns the number density of detectable sources at a given distance (and redshift)
+    
+    alpha = -1.25
+    phi_s = 4.5E-3
+    M_s = 10.**9.94
+    
+    MHI_min = 10.**5
+    
+    #return phi_s*scipy.integrate.quad(lambda x: (x**alpha)*numpy.exp(-x)*p_m_D(numpy.log10(x*M_s),D,z),MHI_min/M_s,(10.**11.)/M_s)[0]
+    return phi_s*scipy.integrate.quad(lambda x: (x**alpha)*numpy.exp(-x)*p_m_D(numpy.log10(x*M_s),D,z),MHI_min/M_s,numpy.inf/M_s)[0]
+
+def n_MHI_dist_Martin2010(D,z):
     #Returns the number density of detectable sources at a given distance (and redshift)
     
     alpha = -1.33
@@ -229,6 +277,18 @@ def p_MHI(m,D,z):
     #n_MHI = n_MHI_calc(m_intsct(D))
     n_MHI = n_MHI_dist(D,z)
     
+    alpha = -1.25
+    phi_s = 4.5E-3
+    M_s = 10.**9.94
+    
+    return numpy.log(10.)*(phi_s/n_MHI)*(((10.**m)/M_s)**(alpha+1.))*numpy.exp(-((10.**m)/M_s))
+
+def p_MHI_Martin2010(m,D,z):
+    #Return the probability that any given galaxy is of mass m = logMHI
+    
+    #n_MHI = n_MHI_calc(m_intsct(D))
+    n_MHI = n_MHI_dist(D,z)
+    
     alpha = -1.33
     phi_s = 4.8E-3
     M_s = 10.**9.96
@@ -236,6 +296,15 @@ def p_MHI(m,D,z):
     return numpy.log(10.)*(phi_s/n_MHI)*(((10.**m)/M_s)**(alpha+1.))*numpy.exp(-((10.**m)/M_s))
 
 def p_MHI_frac(m2,m1,n_MHI):
+    #Return the probability that any given galaxy is of mass m = logMHI
+    
+    alpha = -1.25
+    phi_s = 4.5E-3
+    M_s = 10.**9.94
+    
+    return numpy.log(10.)*(phi_s/n_MHI)*(((10.**m2)/M_s)**(alpha+1.))*numpy.exp(-((10.**m2)/M_s))
+
+def p_MHI_frac_Martin2010(m2,m1,n_MHI):
     #Return the probability that any given galaxy is of mass m = logMHI
     
     alpha = -1.33
@@ -370,7 +439,7 @@ def m_av_mod(y,x,n):
 def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5, m_maxtest=12.0):
     '''Carries out an MC integration to find the expected number of sources in the cylindrical volume.'''
     
-    w2_min = numpy.log10(15.)
+    w2_min = numpy.log10(25.)
     w2_max = 3.
     
     rands = numpy.random.uniform(0.,1.,(2,len(w1_vals),N_rands))
@@ -379,7 +448,7 @@ def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5, m_maxtest=12.0):
     
     if M_det:
         #m_min = max(5,det_lim_gen(numpy.log10(15.),D,z))
-        m_min = max(m_mintest,det_lim_gen(numpy.log10(15.),D,z))
+        m_min = max(m_mintest,det_lim_gen(numpy.log10(25.),D,z))
     elif M_62:
         m_min = m_mintest
     elif Ms_01:
@@ -395,8 +464,7 @@ def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5, m_maxtest=12.0):
     
     # sum of the spectra widths
     w_tot = 10.**numpy.transpose(numpy.tile(w1_vals,(N_rands,1))) + 10.**w2_vals
-    # modifying by w_tot = wtot*(1+z) for observed widths rather than at-rest widths (changed by Akanksha):
-    w_tot = (1+z)*w_tot
+    #w_tot = w_tot*(1+z)
 
     if M_det:
         vals = numpy.sum(det_test_gen(m_vals,w2_vals,D,z)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam,1.),axis=1)
@@ -409,7 +477,13 @@ def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5, m_maxtest=12.0):
 
     vol = (m_max-m_min)*(w2_max-w2_min)
     
-    vals = vals*vol/float(N_rands)
+    z_evo = E(z)**2 # z evolution added by Akanksha to match Jones 2016
+    #z_evo=1
+    vals = z_evo*vals*vol/float(N_rands)
+
+    Mvals = numpy.sum(10**m_vals*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam,1.),axis=1)
+    Mvals = z_evo*Mvals*vol/float(N_rands)
+    #print("Mvals for check is ", np.log10(Mvals))
     
     return vals
 
@@ -450,7 +524,7 @@ def P_blend(D,z,D_beam,N_rands=1000,den=False,RFI=False,m_mintest=5.0, m_maxtest
     #n_MHI_frac = a40_den_corr[int((z*3.E5)/500.)]
     #####
     
-    w1_min = numpy.log10(15.)
+    w1_min = numpy.log10(25.)
     w1_max = 3.
     
     rands = numpy.zeros((2,N_rands))
@@ -460,7 +534,7 @@ def P_blend(D,z,D_beam,N_rands=1000,den=False,RFI=False,m_mintest=5.0, m_maxtest
     
     w1_vals = w1_min + (w1_max-w1_min)*rands[1]
     
-    m_min = max(m_mintest,det_lim_gen(numpy.log10(15.),D,z))
+    m_min = max(m_mintest,det_lim_gen(numpy.log10(25.),D,z))
     m_max = 12.
     
     if m_min > m_max:
@@ -470,8 +544,8 @@ def P_blend(D,z,D_beam,N_rands=1000,den=False,RFI=False,m_mintest=5.0, m_maxtest
     
     t0 = time.time()
     #N_vals = numpy.array(map(lambda x: N_exp_old(D,z,x,D_beam,N_rands/100),w1_vals))
-    #N_vals = n_MHI_frac*N_exp(D,z,m1_vals,w1_vals,D_beam,int(N_rands/1000),m_mintest=m_mintest, m_maxtest=m_maxtest)
-    N_vals = n_MHI_frac*N_exp(D,z,m1_vals,w1_vals,D_beam,int(N_rands/10),m_mintest=m_mintest, m_maxtest=m_maxtest)
+    N_vals = n_MHI_frac*N_exp(D,z,m1_vals,w1_vals,D_beam,int(N_rands/1000),m_mintest=m_mintest, m_maxtest=m_maxtest)
+    #N_vals = n_MHI_frac*N_exp(D,z,m1_vals,w1_vals,D_beam,1000,m_mintest=m_mintest, m_maxtest=m_maxtest)
     #print(N_vals)
     t1 = time.time()
     

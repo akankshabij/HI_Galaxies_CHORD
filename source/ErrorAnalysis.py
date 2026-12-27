@@ -12,6 +12,7 @@ from Generate_Spectra import *
 from mpi4py import MPI
 from astropy.cosmology import z_at_value
 from scipy.optimize import brentq
+from scipy.stats import binned_statistic
 
 # def calculate_zmax(z, SNR_sigma):
 
@@ -239,35 +240,47 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
         Sint_spectra = S21_int2.copy()
         MHI_confusion = MHI.copy()
         SNR_confusion = SNR_spectra.copy()
+        MHI_error = np.zeros(MHI.shape[0])
 
         if Spectra: 
             if rank==0:
                 print("number of detections to generate spectra/rank", catalog[:,mask].shape[1], flush=True)
             for j in candidate_indices:
-                SNR_spectra[j], f, Sf, Sint_spectra[j] = Generate_Spectra(MHI=MHI[j], W50=W50[j], z=z[j], RMS_Jy=RMS_Jy[j])
+                f_cen = f21_Hz / (1+z[j]) # Hz
+                f_pad = width_vel2freq(1000) 
+                f_axis = np.arange(f_cen-f_pad, f_cen+f_pad, width_vel2freq(5)) # hz
+                SNR_spectra[j], f, Sf, Sint_spectra[j] = Generate_Spectra(MHI=MHI[j], W50=W50[j], z=z[j], RMS_Jy=RMS_Jy[j], faxis=f_axis)
                 SNR_confusion[j] = SNR_spectra[j]
                 if SNR_spectra[j]==0:
                     print("0 SNR prev was ", SNR[j], flush=True)
                 if (SNR_spectra[j] > sigma) & confusion:
-                    # plt.figure()
-                    # plt.plot(f, Sf, label='Detection', color='black', linestyle='-')
-                    _, Sfarr = combined_spectra(MHI[j], W50_broad[j], z[j], ra[j], dec[j], RMS_Jy[j], faxis=f, trails=1)
+                    #plt.figure()
+                    #plt.plot(f, Sf, label='Detection', color='black', linestyle='-')
+                    _, Sfarr = combined_spectra(MHI[j], W50_broad[j], z[j], ra[j], dec[j], RMS_Jy[j], faxis=f_axis, trails=1)
                     Sf_stack = np.asarray(Sfarr)
                     if Sf_stack.shape[0] != 0:
                         #print("Sf_stack shape", Sf_stack.shape)
                         #print("f shape", f.shape)
                         stack_sum = np.sum(Sf_stack, axis=0)
+                        MHI_stackspectra = get_MHI_freq(f, stack_sum, z=z[j])
+                        #print("Mstack draw is ", np.log10(MHI_stackspectra))
+                        Mstack_avg = Mstack_Jones2016(z[j], beam=4, zevo=False)
+                        #print("Mstack avg is ", np.log10(Mstack_avg))
                         final_spectra = Sf + stack_sum
                         #print("final_spectra shape", final_spectra.shape)
                         #print("f shape", f.shape)
                         SNR_confusion[j], _ = SNRint(f, final_spectra, z[j], W50[j], MHI[j], RMS_Jy[j], check=False)
                         MHI_confusion[j] = get_MHI_freq(f, final_spectra, z=z[j])
+                        MHI_error[j] = (MHI_confusion[j]-MHI[j])/MHI[j]
+                        #print("Error is ", np.abs((MHI_confusion[j])-MHI[j])/MHI[j])
                         #print("SNR before confusion", SNR_spectra[j])
                         #print("SNR after confusion", SNR_confusion[j])
-                        if confusionCorrect:
-                            Mstack_avg = Mstack_Jones2016(z[j], beam=4, zevo=False)
-                            if (MHI_confusion[j] > Mstack_avg):
-                                MHI_confusion[j] = MHI_confusion[j] - Mstack_avg
+                        # if confusionCorrect:
+                        #     Mstack_avg = Mstack_Jones2016(z[j], beam=4, zevo=False)
+                        #     print("Mstack avg is ", np.log10(Mstack_avg))
+                        #     print("Mconfusion is ", np.log10(MHI_confusion[j]))
+                        #     if (MHI_confusion[j] > Mstack_avg):
+                        #         MHI_confusion[j] = MHI_confusion[j] - Mstack_avg
                         #SNR_confusion[j] = 
                         #print("Final SNR is ", finalSNR)
                         #print("first SNR was ", SNR_spectra[j])
@@ -303,7 +316,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
         #print("z min detection", np.min(z[mask]))
 
         #mask2 = z > 0.05
-        #local_phi, _ = np.histogram(np.log10(MHI[mask][mask2]), bins=bins, weights=1/Vmax[mask2])
+        #local_phi, _ = np.histogram(np.log10(MHI[mask][mask2]), bins=bins, weights=1/Vmax[mask2]) 
         local_phi, _ = np.histogram(np.log10(MHI[mask_spectra]), bins=bins, weights=1/Vmax)
         local_phiConfusion, _ = np.histogram(np.log10(MHI_confusion[mask]), bins=bins, weights=1/Vmax_confusion)
         local_Counts, _ = np.histogram(np.log10(MHI[mask_spectra]), bins=bins)
@@ -315,6 +328,9 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
         global_counts = comm.reduce(local_Counts,op=MPI.SUM,root=0)
         global_counts_conf = comm.reduce(local_Counts_conf,op=MPI.SUM,root=0)
         global_z_counts = comm.reduce(local_zCounts,op=MPI.SUM,root=0)
+        if confusion:
+            Merr_list = comm.gather(MHI_error[mask], root=0)
+            z_list = comm.gather(z[mask], root=0)
 
         if rank==0:
             phi[i] = global_phi_sum / binwidth
@@ -322,6 +338,9 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
             Counts[i] = global_counts
             Counts_confusion[i] = global_counts_conf 
             z_Counts[i] = global_z_counts
+            if confusion:
+                global_Merr = np.concatenate(Merr_list)
+                global_z = np.concatenate(z_list)
 
             if i % 100 == 0:
                 np.save(f'catalogs_output/Convert_phi_counts_checkpoint_wspectra_{obs_year}yr_z{zmax}_{i}.npy', np.asarray([phi, Counts]))
@@ -334,6 +353,39 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 #plt.scatter(np.log10(MHI[mask]), f)
                 #plt.scatter(np.log10(MHI[mask]), Vmax)
                 #plt.show()
+                if confusion:
+                    mean, edges, _ = binned_statistic(global_z, global_Merr, statistic='mean', bins=z_bins)
+                    median, _, _ = binned_statistic(global_z, global_Merr, statistic='median', bins=z_bins)
+                    std, _, _ = binned_statistic(global_z, global_Merr, statistic='std', bins=z_bins)
+                    count, _, _ = binned_statistic(global_z, global_Merr, statistic='count', bins=z_bins)
+                    p16, _, _ = binned_statistic(global_z, global_Merr, bins=z_bins,
+                             statistic=lambda v: np.percentile(v, 16) if len(v) else np.nan)
+                    p84, _, _ = binned_statistic(global_z, global_Merr, bins=z_bins,
+                             statistic=lambda v: np.percentile(v, 84) if len(v) else np.nan)
+
+                    centres = 0.5*(edges[1:] + edges[:-1])
+                    #use = count > 10
+                    use = count > 1
+
+                    plt.figure(figsize=[6,5], dpi=300)
+                    plt.plot(centres[use], mean[use], color='black', label='mean')
+                    plt.fill_between(centres[use], mean[use]-std[use], mean[use]+std[use], alpha=0.3, 
+                                    color='gray', label='standard deviation')
+                    plt.xlabel('Redshift z')
+                    plt.ylabel('fractional MHI error')
+                    plt.legend()
+                    plt.savefig("MHI_err_mean_5yr_radius.png")
+                    #plt.show()
+
+                    plt.figure(figsize=[6,5], dpi=300)
+                    plt.plot(centres[use], median[use], color='black', label='median')
+                    plt.fill_between(centres[use], p16[use], p84[use], alpha=0.3, color='gray',
+                                    label='16th-84th percentile')
+                    plt.xlabel('Redshift z')
+                    plt.ylabel('fractional MHI error')
+                    plt.legend()
+                    plt.savefig("MHI_err_median_5yr_radius.png")
+                    #plt.show()
 
                 plt.figure()
                 grid = np.logspace(5,11.5,100000)
@@ -366,7 +418,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=1, zmin=0, zmax=1, dec1=20, dec2=80, FluxCut=1, sigma=4, sigma_cut=6, confusionCorrect=True,
+    MonteCarlo_HIMF_parallel(trials=1, zmin=0, zmax=1, dec1=20, dec2=80, FluxCut=1, sigma=6, sigma_cut=6, confusionCorrect=False,
                              obs_year=5, Spectra=True, Plot=True, save=False, chooseHIMF=False, minW50=25, confusion=True)
     
     

@@ -60,7 +60,7 @@ def get_MHI_freq(f, S, z=None, D_L=None):
     if D_L is None:
         D_L = gf.Luminosity_Dist(z) # in Mpc
     int_S = integrate_profile(f, S) # in Hz*Jy
-    return 49.7 * (D_L**2) * int_S  # in Hz*Jy
+    return 49.7 * (D_L**2) * int_S  # returns solM in Hz*Jy
 
 def MHI_to_Sint_freq(MHI, z):    
     D_L = gf.Luminosity_Dist(z) # in Mpc
@@ -358,7 +358,7 @@ def SNRint(f, Sf, z, W50, MHI, RMS_Jy, window=1e-3, check=True):
                
     return SNRint, S_int
 
-def Generate_Spectra(MHI, W50, z, RMS_Jy, faxis=None, a=1, w=1, b1=None, b2=None, c=None, xe=None, xp=None, n=None):
+def Generate_Spectra(MHI, W50, z, RMS_Jy, faxis=None, a=1, w=1, b1=None, b2=None, c=None, xe=None, xp=None, n=None, check=False):
     ''' Main function which generates an HI Spectrum. 
     The shape of the busy function (specified by a, b1, b2, c) is randomly generated (unless otherwise specified). 
     The area under the profile is set by MHI. 
@@ -381,8 +381,8 @@ def Generate_Spectra(MHI, W50, z, RMS_Jy, faxis=None, a=1, w=1, b1=None, b2=None
     if n==None: n = np.random.uniform(1, 4) # n=odd number results in negative values, n=4 is too broad
 
     B = Busy_general(x, a, b1, b2, xe, xp, c, w, n)
-    f, Sf = assign_freqUnits_convert(x, B, W50, z=z, MHI_desired=MHI, check=False, faxis=faxis)
-    SNR_int, S_int = SNRint(f, Sf, z, W50, MHI, RMS_Jy, check=False)
+    f, Sf = assign_freqUnits_convert(x, B, W50, z=z, MHI_desired=MHI, check=check, faxis=faxis)
+    SNR_int, S_int = SNRint(f, Sf, z, W50, MHI, RMS_Jy, check=check)
                                                    
     #end = time.time()
     #return f, Sf, Sf_broad, V, S, S_broad, f_v, Sf_broad_v, SNR_int
@@ -406,5 +406,6 @@ def Save_Spectra(catalog_fl, size=None):
     #plt.scatter(MHI, MHI_res)
     #plt.show()
 
-#if __name__ == "__main__":
+if __name__ == "__main__":
+    SNR_int, f, Sf, S_int = Generate_Spectra(MHI=10**6, W50=3.2, z=0.3, RMS_Jy=0.3*1e-3)
 #    Save_Spectra(catalog_fl='catalogs_output/VolLim_20to60deg_Dmax200_rank0.npy', size=None)

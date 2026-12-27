@@ -80,13 +80,22 @@ def sample_in_shell(D1, D2, N, solidang=4*np.pi, dtype=np.float32):
     V = (solidang / 3.0) * (D**3)
     return D, V
 
+def draw_logW(logM, rng):
+    mu = np.maximum(np.log10(25.), 0.32184878*logM - 0.72761855)
+    beta = np.minimum(-0.01580308*logM + 0.31601693,
+                      -0.05778951*logM + 0.72890471)
+    S = lambda x: np.exp(-np.exp((x - mu)/beta))     # P(logW > x), untruncated
+    v = rng.uniform(S(3.), S(np.log10(25.)))
+    return mu + beta*np.log(-np.log(v))
+
 def Draw_Samples(N, MHI, ra1, ra2, dec1, dec2, D1, D2, zinterp, solidang,  
                  dtype=np.float32, phi_s=gf.phi_s, M_s=gf.M_s, alpha=gf.alpha):
     MHI_sample = sample_HIMF(N, MHI, phi_s=phi_s, M_s=M_s, alpha=alpha).astype(dtype) # draw from HIMF
     VHI_sample = gf.VHI_polyFit(MHI_sample, dtype=dtype).astype(dtype) # estimate from abundance matching
     cos_i = np.random.random(N).astype(dtype)   # uniform in [0,1]
     i_sample = np.arccos(cos_i)   # inclination angles in [0, π/2] following a sin(i) probablity distribution function
-    W50_sample = gf.estimate_W50(VHI_sample, i_sample, broaden=True, dtype=dtype)
+    W50_sample = 10**draw_logW(logM=np.log10(MHI_sample), rng=np.random.default_rng())
+    #W50_sample = gf.estimate_W50(VHI_sample, i_sample, broaden=True, dtype=dtype)
     ra_sample, dec_sample = sample_radec(ra1, ra2, dec1, dec2, N, dtype=dtype)
     D_sample, Vol_sample = sample_in_shell(D1, D2, N, solidang, dtype=dtype)
     z_sample = zinterp(D_sample)

@@ -32,7 +32,7 @@ def compare_confusion_zwidths():
     plt.plot(z_list, fracz_M0p1_z, color='red', linestyle='--')
     plt.show()
 
-def fracConfusion_z():
+def fracConfusion_z(radius=True):
     z_step = 500./300000.
     zstart=z_step/2
     z_list = numpy.arange(zstart,0.6,z_step)
@@ -45,10 +45,16 @@ def fracConfusion_z():
         
         D = co_dist(z_list[i])
         
-        D_beam = phys_size((beam/60.)*numpy.pi/180.,z_list[i])
-        p_list[i], _ = P_blend(D,z_list[i],D_beam,N_rands = 100000,den=False,RFI=False)
+        D_beam = phys_size((beam/60.)*numpy.pi/180.,z_list[i]) # beam diameter
+        if radius:
+            D_beam = D_beam/2 # beam radius
+        p_list[i], _ = P_blend(D,z_list[i],D_beam,N_rands=100000,den=False,RFI=False)
+    
+    plt.figure()
+    plt.plot(z_list, p_list)
+    plt.show()
 
-    np.save("fracz_Mdet_z0p6_zstep500_zwidths.npy", p_list)
+    np.save("fracz_Mdet_z0p6_zstep500_radius_zevo.npy", p_list)
 
 def plot_fracz_combined():
     z_step = 500./300000.
@@ -58,17 +64,21 @@ def plot_fracz_combined():
     #fracz_M0p1 = np.load("fracz_M0p1_z0p6_zstep500.npy")
     #fracM_Mdet = np.load('fractionBlends_Detection_zwidths.npy')
     #fracM_M0p1 = np.load('fractionBlends_10pDetection_zwidths.npy')
-    fracz_Mdet = np.load("fracz_Mdet_z0p6_zstep500_zwidths.npy")
-    fracz_M0p1 = np.load("fracz_M0p1_z0p6_zstep500_zwidths.npy")
-    frac_Msum = np.load('../HI_stack_confusion/code/Fraction_MHI.npy')
-    fracM_Mdet = np.load('fractionBlends_Detection_zwidths.npy')
-    fracM_M0p1 = np.load('fractionBlends_10pDetection_zwidths.npy')
+    fracz_Mdet = np.load("fracz_Mdet_z0p6_zstep500_radius.npy")
+    fracz_M0p1 = np.load("fracz_M0p1_z0p6_zstep500_radius.npy")
+    #frac_Msum = np.load("Mstack_Mlim_trials.npy")
+    frac_MstackMlim = np.load("Mstack_Mlim_trials.npy")
+    frac_MstackMlim_error = np.load("Mstack_Mlim_1000.npy")
+    fracM_Mdet = np.load('fractionBlends_Detection_radius.npy')
+    fracM_M0p1 = np.load('fractionBlends_10pDetection_radius.npy')
+    #print("shape is", frac_MstackMlim.shape)
     #z_step_err = 500./300000.
     #z_list_err = numpy.arange(z_step_err/2,1,z_step_err)
-    Sint_runs = np.load('Sint_1000runs_allz.npy')[0:360,:]
-    error = np.std(Sint_runs, axis=1)
-    error[error==0]=1
-    print("error is ", error)
+    #Sint_runs = np.load('Sint_1000runs_allz.npy')[0:360,:]
+    mean = np.mean(frac_MstackMlim, axis=1)
+    error = np.std(frac_MstackMlim_error, axis=1)
+    #error[error==0]=1
+    #print("error is ", error)
 
     mpl.rcParams.update({
     'font.size': 14,
@@ -81,16 +91,16 @@ def plot_fracz_combined():
     
     fig, ax = plt.subplots(1,2, figsize=[10,4], dpi=300)
     #ax2 = ax[0].twinx()
-    ax[0].fill_between(frac_Msum[0], frac_Msum[1]-error, frac_Msum[1]+error, alpha=0.3, color='gray')
+    #ax[0].fill_between(z_list, mean-error, mean+error, alpha=0.3, color='gray')
     ax[0].plot(z_list, fracz_Mdet, color='Red', linewidth=3, linestyle='--', label='Rate of confusion between detections')
     ax[0].plot(z_list, fracz_M0p1, color='blue', alpha=0.5, linewidth=1.8, linestyle='-', label='Rate of confusion between a detection and $\geq 0.1\,M_{\mathrm{det}}$')
-    ax[0].plot(frac_Msum[0], frac_Msum[1], color='black', alpha=0.7, linestyle='-.', linewidth=2.5, label='$M_{\mathrm{stack}} / M_{\mathrm{lim}}$')
+    ax[0].plot(z_list, mean, color='black', alpha=0.7, linestyle='-.', linewidth=2.5, label='$M_{\mathrm{stack}} / M_{\mathrm{lim}}$')
 
     ax[0].legend(loc='upper right', fontsize=8)
     #ax2.legend(loc='upper right')
-    ax[0].set_ylim(0, 0.82)
-    #ax2.set_ylim(0, 0.82)
-    ax[0].set_yticks([0,0.2,0.4,0.6,0.8])
+    #ax[0].set_ylim(0, 0.82)
+    ax[0].set_ylim(0, 1.5)
+    #ax[0].set_yticks([0,0.2,0.4,0.6,0.8])
     #ax2.set_yticks([0,0.2,0.4,0.6,0.8])
     ax[0].set_xlabel('Redshift')
     ax[0].set_ylabel('Contamination fraction')
@@ -198,7 +208,7 @@ def detections_And0p1(det_file, tenpercent_file):
     plt.savefig('blends_MHI_z_Mdet_True.png')
     plt.show()
 
-def fracConfusion_MHI():
+def fracConfusion_MHI(radius=True):
     p_list = numpy.zeros(len(z_list))
     N_list = numpy.zeros(len(z_list))
     catalog_list = []
@@ -212,11 +222,13 @@ def fracConfusion_MHI():
         D = co_dist(z_list[i])
         
         D_beam = phys_size((beam/60.)*numpy.pi/180.,z_list[i])
+        if radius:
+            D_beam = D_beam/2 
         
         N_list[i] = (area/3.)*(co_dist(z_list[i]+z_step/2.)**3. - co_dist(z_list[i]-z_step/2.)**3.)*n_MHI_dist(co_dist(z_list[i]),z_list[i])
         p_list[i], _ = P_blend(D,z_list[i],D_beam,N_rands = 100000,den=False,RFI=False)
 
-        min_mass = max(5,det_lim_gen(numpy.log10(15.),D,z_list[i]))
+        min_mass = max(5,det_lim_gen(numpy.log10(25.),D,z_list[i]))
         max_mass = 12
         logMHI = numpy.linspace(min_mass, max_mass, 100000)
         himf = HIMF(logMHI)
@@ -229,10 +241,10 @@ def fracConfusion_MHI():
         pdf = himf / numpy.sum(himf)
         blended_list.append(numpy.random.choice(logMHI, size=int(N_list[i]*p_list[i]), p=pdf))
 
-    with open("MJ_allsources_MHI_5year_z0to1_Mdet_True_zwidths.pkl", "wb") as f:
+    with open("MJ_allsources_MHI_5year_z0to0p6_M0p1_True_radius.pkl", "wb") as f:
         pickle.dump(catalog_list, f)
 
-    with open("MJ_blendedsources_MHI_5year_z0to1_Mdet_True_zwidths.pkl", "wb") as f:
+    with open("MJ_blendedsources_MHI_5year_z0to0p6_M0p1_True_radius.pkl", "wb") as f:
         pickle.dump(blended_list, f)
 
 def plot_Confusion_MHI(MHI_catfile, MHI_blendfile):
@@ -293,8 +305,8 @@ def plot_Confusion_MHI(MHI_catfile, MHI_blendfile):
     plt.tight_layout()
     plt.savefig('blends_MHI_z_Mdet_True_zwidths.png')
     plt.show()
-    #np.save('fractionBlends_Detection_zwidths.npy', fraction_blends)
-    np.save('fractionBlends_10pDetection_zwidths.npy', fraction_blends)
+    np.save('fractionBlends_Detection_radius.npy', fraction_blends)
+    #np.save('fractionBlends_10pDetection_zwidths.npy', fraction_blends)
 
 
 def Mint_confused(z,D_beam,N_rands=1000,m_min=5.,m_max=12.):
@@ -318,9 +330,7 @@ def Mint_confused(z,D_beam,N_rands=1000,m_min=5.,m_max=12.):
     # )
     w_tot = 300
 
-    #vals = numpy.sum((10.**m_vals)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/70.,D_beam/2,1.)*E(z)**2,axis=1)
-    #vals = numpy.sum(HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/70.,D_beam/2,1.)*(1+z),axis=1)
-    vals = numpy.sum((10.**m_vals)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/70.,D_beam/2,1.),axis=1)
+    vals = numpy.sum((10.**m_vals)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/70.,D_beam/2,1.)*E(z)**2,axis=1)
 
     vol = (m_max-m_min)*(w2_max-w2_min)
 
@@ -348,7 +358,7 @@ def Mint_confused2(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5, m_maxtes
     # modifying by w_tot = wtot*(1+z) for observed widths rather than at-rest widths (changed by Akanksha):
     w_tot = (1+z)*w_tot
 
-    Mvals = numpy.sum((10**m_vals)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam/2,1.),axis=1)
+    Mvals = numpy.sum((10**m_vals)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam/2,1.)*E(z)**2,axis=1)
 
     vol = (m_max-m_min)*(w2_max-w2_min)
 
@@ -414,35 +424,38 @@ def calc_Mstack(Nruns=1000):
     #Nvals_list = numpy.zeros(len(z_list))
     Mstack_Mlim = np.zeros((len(z_list),Nruns))
     Mstack_rewrite = np.zeros(len(z_list))
+    M_lim = np.zeros(len(z_list))
 
     #for j in range(len(mass)):
     for i in range(len(p_list)):
         sys.stdout.write('\r')
         sys.stdout.write(str(int((i+1)*100./float(len(p_list))))+'% complete')
         sys.stdout.flush()
-        
+            
         D = co_dist(z_list[i])
         D_beam = phys_size((beam/60.)*numpy.pi/180.,z_list[i])
-        M_lim = det_lim_gen(w=np.log10(25.),D=D,z=z_list[i],f_b=1)
-        
-        #if j<(len(mass)-1):
-        #    p_list[i], Nvals_list[i,j] = P_blend(D,z_list[i],D_beam,N_rands=100000,den=False,RFI=False,m_mintest=mass[j], m_maxtest=mass[j+1])
-        
-        #else:
-        #p_list[i], Nvals_list[i,j] = P_blend(D,z_list[i],D_beam,N_rands=100000,den=False,RFI=False,m_mintest=5.0, m_maxtest=12.0)
-        #p_list[i], Nvals_list[i] = P_blend(D,z_list[i],D_beam,N_rands=1000,den=False,RFI=False)
-        #print(Nall.shape)
-        #Nvals_list[i] = np.mean(Nall)
-        #print(Nvals_list[i])
-        MHI_stack[i] = Mint_confused(z_list[i],D_beam,N_rands=Nruns,m_min=5.,m_max=12.)
-        #MHI_stack[i] = P_confused(D,z_list[i],D_beam,1000,m_mintest=5.0, m_maxtest=12.0)
-        Mstack_Mlim[i] = MHI_stack[i]/(10**M_lim)
-        Mstack_rewrite[i] = Mstack_Jones2016(z=z_list[i], beam=4)
-        
-        sys.stdout.write('\r')
-        sys.stdout.write(str('100% complete'))
-        sys.stdout.flush()
-        print('\n')
+        M_lim[i] = det_lim_gen(w=np.log10(25.),D=D,z=z_list[i],f_b=1)
+        Mstack_rewrite[i] = Mstack_Jones2016(z=z_list[i], beam=4, zevo=True)
+        for j in range(Nruns):
+
+            
+            #if j<(len(mass)-1):
+            #    p_list[i], Nvals_list[i,j] = P_blend(D,z_list[i],D_beam,N_rands=100000,den=False,RFI=False,m_mintest=mass[j], m_maxtest=mass[j+1])
+            
+            #else:
+            #p_list[i], Nvals_list[i,j] = P_blend(D,z_list[i],D_beam,N_rands=100000,den=False,RFI=False,m_mintest=5.0, m_maxtest=12.0)
+            #p_list[i], Nvals_list[i] = P_blend(D,z_list[i],D_beam,N_rands=1000,den=False,RFI=False)
+            #print(Nall.shape)
+            #Nvals_list[i] = np.mean(Nall)
+            #print(Nvals_list[i])
+            MHI_stack[i,j] = Mint_confused(z_list[i],D_beam,N_rands=100000,m_min=5.,m_max=12.)
+            #MHI_stack[i] = P_confused(D,z_list[i],D_beam,1000,m_mintest=5.0, m_maxtest=12.0)
+            Mstack_Mlim[i,j] = MHI_stack[i,j]/(10**M_lim[i])
+
+            sys.stdout.write('\r')
+            sys.stdout.write(str('100% complete'))
+            sys.stdout.flush()
+            print('\n')
 
     # logMHI = np.linspace(5, 12, 100000)
     # himf = HIMF(logMHI)
@@ -473,11 +486,11 @@ def calc_Mstack(Nruns=1000):
     #np.save('Mstack_Mlim.npy', Mstack_Mlim)
     #np.save('Mlim.npy', M_min)
     #print(MHI_stack)
-    MJ_Mstack = np.load('/Users/akankshabij/Documents/PhD/Scripts/stacking_OG/HI_stack_confusion/code/Mstack_Jones.npy')
+    #MJ_Mstack = np.load('/Users/akankshabij/Documents/PhD/Scripts/stacking_OG/HI_stack_confusion/code/Mstack_Jones.npy')
     plt.figure(figsize=[5,4], dpi=200)
     plt.plot(z_list, np.mean(MHI_stack, axis=1), label='MJones 2015 - updated')
-    plt.plot(MJ_Mstack[0], MJ_Mstack[1], label='MJones 2016')
-    plt.plot(z_list, Mstack_rewrite, label='No redshift evolution')
+    #plt.plot(MJ_Mstack[0], MJ_Mstack[1], label='MJones 2016')
+    plt.plot(z_list, Mstack_rewrite, label='Redshift evolution')
     plt.legend()
     plt.xlabel('Redshift z')
     plt.ylabel('M_stack')
@@ -485,6 +498,24 @@ def calc_Mstack(Nruns=1000):
     #plt.plot(z_list, np.mean(Mstack_Mlim, axis=1), color='blue')
     plt.yscale('log')
     plt.show()
+
+    mean = np.mean(Mstack_Mlim, axis=1)
+    error = np.std(Mstack_Mlim, axis=1)
+    #print(error)
+    plt.figure(figsize=[5,4], dpi=200)
+    plt.plot(z_list, np.mean(Mstack_Mlim, axis=1))#, label='MJones 2015 - updated')
+    #plt.plot(MJ_Mstack[0], MJ_Mstack[1], label='MJones 2016')
+    #plt.plot(z_list, Mstack_rewrite/(10**M_lim), label='Redshift evolution')
+    plt.legend()
+    plt.xlabel('Redshift z')
+    plt.ylabel('M_stack/M_lim')
+    #plt.fill_between(z_list, mean-error, mean+error, alpha=0.3, color='gray')
+    #plt.plot(z_list, np.mean(Sint_runs, axis=1), color='black')
+    #plt.plot(z_list, np.mean(Mstack_Mlim, axis=1), color='blue')
+    plt.show()
+
+    np.save("Mstack_Mlim_avg.npy", Mstack_Mlim)
+    # np.save("Mstack_Mlim_relation.npy", Mstack/req)
 
     # plt.figure()
     # plt.plot(z_list, np.mean(Mstack_Mlim, axis=1))
@@ -545,6 +576,7 @@ def compare_detectionLimit():
     zstart=z_step/2
     z_list = numpy.arange(zstart,0.6,z_step)
     MHI_lim = np.zeros(len(z_list))
+    MHI_limMod = np.zeros(len(z_list))
     MHI_lim_bij = np.zeros(len(z_list))
     #MHI_stack2 = np.zeros(len(z_list))
     #stack = np.load('/Users/akankshabij/Documents/PhD/Scripts/HI_stack_confusion/code/M_lim_stack.npy')
@@ -553,12 +585,14 @@ def compare_detectionLimit():
     for i in np.arange(len(z_list)):
         D = co_dist(z_list[i])
         DL = gf.Luminosity_Dist(z_list[i])
-        MHI_lim[i] = det_lim_gen(w=np.log10(25.),D=DL,z=z_list[i],f_b=1)
-        MHI_lim_bij[i] = det_lim_gen_bij(np.log10(25.),D,z_list[i],f_b=1)
+        MHI_lim[i] = det_lim_gen_Jones(w=np.log10(25.),D=DL,z=z_list[i],f_b=1)
+        MHI_limMod[i] = det_lim_gen_JonesModified(w=np.log10(25.),D=DL,z=z_list[i],f_b=1)
+        MHI_lim_bij[i] = det_lim_gen(np.log10(25.),D,z_list[i],f_b=1)
         #MHI_stack2[i] = genfun.det_lim_gen(w=np.log10(25.),D=D,z=z_list[i],f_b=1)
 
     plt.figure(figsize=[4,3], dpi=200)
     plt.plot(z_list, MHI_lim, label='MJones detection limit')
+    plt.plot(z_list, MHI_limMod, label='MJones detection limit - modified')
     plt.plot(z_list, MHI_lim_bij, label='Meyers detection limit', linestyle='--')
     plt.xlabel('Redshift z')
     plt.ylabel('Detection limit M_lim ($M_{\odot}$)')
@@ -566,6 +600,17 @@ def compare_detectionLimit():
     #plt.plot(z_list, MHI_stack2, label='stackCode', linestyle='--')
     plt.grid(True)
     plt.legend()
+    plt.show()
+
+def compare_comovingD():
+    z = np.arange(0,1,1e-3)
+    DC1 = cosmo.comoving_distance(z).to_value(u.Mpc)
+    DC2 = np.zeros(z.shape[0])
+    for i in np.arange(len(z)):
+        DC2[i] = co_dist(z[i])
+    plt.figure()
+    plt.plot(z, DC1)
+    plt.plot(z, DC2, linestyle='--')
     plt.show()
 
 # def plot_Mlim_Mstack():
@@ -602,7 +647,8 @@ def compare_detectionLimit():
     
 #compare_detectionLimit()
 
-calc_Mstack(Nruns=1000)
+#plot_fracz_combined()
+#calc_Mstack(Nruns=1)
 #plot_Mlim_Mstack()
 #calc_Mstack()
 #plot_MikeStack_Comparison()
@@ -611,9 +657,10 @@ calc_Mstack(Nruns=1000)
 #compare_confusion_zwidths()
 #plot_fracz_combined()
 #fracConfusion_z()
+#compare_comovingD()
 #detections_And0p1(det_file='fractionBlends_Detection.npy', tenpercent_file='fractionBlends_10pDetection.npy')
 #fracConfusion_MHI()
-# plot_Confusion_MHI(MHI_catfile='MJ_allsources_MHI_5year_z0to1_Mdet_True_zwidths.pkl', 
-#                    MHI_blendfile='MJ_blendedsources_MHI_5year_z0to1_Mdet_True_zwidths.pkl')
-# plot_Confusion_MHI(MHI_catfile='MJ_allsources_MHI_5year_z0to1_M01p_True_zwidths.pkl', 
-#                     MHI_blendfile='MJ_blendedsources_MHI_5year_z0to1_M01p_True_zwidths.pkl')
+#plot_Confusion_MHI(MHI_catfile='MJ_allsources_MHI_5year_z0to0p6_Mdet_True_radius.pkl', 
+#                    MHI_blendfile='MJ_blendedsources_MHI_5year_z0to0p6_Mdet_True_radius.pkl')
+# plot_Confusion_MHI(MHI_catfile='MJ_allsources_MHI_5year_z0to0p6_M0p1_True_radius.pkl', 
+#                     MHI_blendfile='MJ_blendedsources_MHI_5year_z0to0p6_M0p1_True_radius.pkl')
