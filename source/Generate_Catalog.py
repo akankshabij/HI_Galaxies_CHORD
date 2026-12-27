@@ -94,8 +94,8 @@ def Draw_Samples(N, MHI, ra1, ra2, dec1, dec2, D1, D2, zinterp, solidang,
     VHI_sample = gf.VHI_polyFit(MHI_sample, dtype=dtype).astype(dtype) # estimate from abundance matching
     cos_i = np.random.random(N).astype(dtype)   # uniform in [0,1]
     i_sample = np.arccos(cos_i)   # inclination angles in [0, π/2] following a sin(i) probablity distribution function
-    W50_sample = 10**draw_logW(logM=np.log10(MHI_sample), rng=np.random.default_rng())
-    #W50_sample = gf.estimate_W50(VHI_sample, i_sample, broaden=True, dtype=dtype)
+    #W50_sample = 10**draw_logW(logM=np.log10(MHI_sample), rng=np.random.default_rng())
+    W50_sample = gf.estimate_W50(VHI_sample, i_sample, broaden=True, dtype=dtype)
     ra_sample, dec_sample = sample_radec(ra1, ra2, dec1, dec2, N, dtype=dtype)
     D_sample, Vol_sample = sample_in_shell(D1, D2, N, solidang, dtype=dtype)
     z_sample = zinterp(D_sample)

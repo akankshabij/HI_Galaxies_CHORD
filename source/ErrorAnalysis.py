@@ -373,9 +373,30 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                                     color='gray', label='standard deviation')
                     plt.xlabel('Redshift z')
                     plt.ylabel('fractional MHI error')
+                    plt.yscale('log')
+                    plt.legend()
+                    plt.savefig("MHI_err_mean_5yr_radius_log.png")
+                    #plt.show()
+
+                    plt.figure(figsize=[6,5], dpi=300)
+                    plt.plot(centres[use], mean[use], color='black', label='mean')
+                    plt.fill_between(centres[use], mean[use]-std[use], mean[use]+std[use], alpha=0.3, 
+                                    color='gray', label='standard deviation')
+                    plt.xlabel('Redshift z')
+                    plt.ylabel('fractional MHI error')
+                    plt.ylim(-1,1)
                     plt.legend()
                     plt.savefig("MHI_err_mean_5yr_radius.png")
-                    #plt.show()
+
+                    plt.figure(figsize=[6,5], dpi=300)
+                    plt.plot(centres[use], median[use], color='black', label='median')
+                    plt.fill_between(centres[use], p16[use], p84[use], alpha=0.3, color='gray',
+                                    label='16th-84th percentile')
+                    plt.xlabel('Redshift z')
+                    plt.ylabel('fractional MHI error')
+                    plt.yscale('log')
+                    plt.legend()
+                    plt.savefig("MHI_err_median_5yr_radius_log.png")
 
                     plt.figure(figsize=[6,5], dpi=300)
                     plt.plot(centres[use], median[use], color='black', label='median')
