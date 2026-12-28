@@ -406,7 +406,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
         #use = count > 10
         use = count > 1
 
-        np.save("Merr_stats.npy", np.asarray([centres, mean, median, std, count, p16, p84]))
+        np.save("Merr_stats_1000.npy", np.asarray([centres, mean, median, std, count, p16, p84]))
 
         plt.figure(figsize=[6,5], dpi=300)
         plt.plot(centres[use], mean[use], color='black', label='mean')
