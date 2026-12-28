@@ -186,7 +186,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
     binwidth = (bins[1:])-(bins[:-1])
     bin_centers = mid_bin(bins)
 
-    z_step = 0.01
+    z_step = 0.005
     z_bins = np.arange(-1*z_step/2, zmax+z_step, z_step)
     
     if rank == 0:
@@ -342,9 +342,9 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 global_Merr = np.concatenate(Merr_list)
                 global_z = np.concatenate(z_list)
 
-            if i % 100 == 0:
-                np.save(f'catalogs_output/Convert_phi_counts_checkpoint_wspectra_{obs_year}yr_z{zmax}_{i}.npy', np.asarray([phi, Counts]))
-                np.save(f'catalogs_output/Convert_z_counts_checkpoint_wspectra_{obs_year}yr_z{zmax}_{i}.npy', z_Counts)
+            #if i % 100 == 0:
+            #    np.save(f'catalogs_output/Convert_phi_counts_checkpoint_wspectra_{obs_year}yr_z{zmax}_{i}.npy', np.asarray([phi, Counts]))
+            #    np.save(f'catalogs_output/Convert_z_counts_checkpoint_wspectra_{obs_year}yr_z{zmax}_{i}.npy', z_Counts)
 
             if Plot:
                 #plt.figure()
