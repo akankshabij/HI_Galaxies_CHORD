@@ -186,7 +186,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
     binwidth = (bins[1:])-(bins[:-1])
     bin_centers = mid_bin(bins)
 
-    z_step = 0.005
+    z_step = 0.01
     z_bins = np.arange(-1*z_step/2, zmax+z_step, z_step)
     
     if rank == 0:
@@ -195,12 +195,16 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
         Counts = np.zeros((trials, len(bins) - 1))
         Counts_confusion = np.zeros((trials, len(bins) - 1))
         z_Counts = np.zeros((trials, len(z_bins) - 1))
+        Merr_save = []
+        z_save = []
     else:
         phi = None
         phi_confusion = None
         Counts = None
         Counts_confusion = None
         z_Counts = None
+        Merr_save = None
+        z_save = None
 
     for i in np.arange(trials):   
         if rank==0:
@@ -339,8 +343,10 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
             Counts_confusion[i] = global_counts_conf 
             z_Counts[i] = global_z_counts
             if confusion:
-                global_Merr = np.concatenate(Merr_list)
-                global_z = np.concatenate(z_list)
+                #global_Merr = np.concatenate(Merr_list)
+                #global_z = np.concatenate(z_list)
+                Merr_save.append(np.concatenate(Merr_list))
+                z_save.append(np.concatenate(z_list))
 
             #if i % 100 == 0:
             #    np.save(f'catalogs_output/Convert_phi_counts_checkpoint_wspectra_{obs_year}yr_z{zmax}_{i}.npy', np.asarray([phi, Counts]))
@@ -353,62 +359,6 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 #plt.scatter(np.log10(MHI[mask]), f)
                 #plt.scatter(np.log10(MHI[mask]), Vmax)
                 #plt.show()
-                if confusion:
-                    mean, edges, _ = binned_statistic(global_z, global_Merr, statistic='mean', bins=z_bins)
-                    median, _, _ = binned_statistic(global_z, global_Merr, statistic='median', bins=z_bins)
-                    std, _, _ = binned_statistic(global_z, global_Merr, statistic='std', bins=z_bins)
-                    count, _, _ = binned_statistic(global_z, global_Merr, statistic='count', bins=z_bins)
-                    p16, _, _ = binned_statistic(global_z, global_Merr, bins=z_bins,
-                             statistic=lambda v: np.percentile(v, 16) if len(v) else np.nan)
-                    p84, _, _ = binned_statistic(global_z, global_Merr, bins=z_bins,
-                             statistic=lambda v: np.percentile(v, 84) if len(v) else np.nan)
-
-                    centres = 0.5*(edges[1:] + edges[:-1])
-                    #use = count > 10
-                    use = count > 1
-
-                    np.save("Merr_stats.npy", np.asarray([centres, mean, median, std, count, p16, p84]))
-
-                    plt.figure(figsize=[6,5], dpi=300)
-                    plt.plot(centres[use], mean[use], color='black', label='mean')
-                    plt.fill_between(centres[use], mean[use]-std[use], mean[use]+std[use], alpha=0.3, 
-                                    color='gray', label='standard deviation')
-                    plt.xlabel('Redshift z')
-                    plt.ylabel('fractional MHI error')
-                    plt.yscale('log')
-                    plt.legend()
-                    plt.savefig("MHI_err_mean_5yr_radius_log.png")
-                    #plt.show()
-
-                    plt.figure(figsize=[6,5], dpi=300)
-                    plt.plot(centres[use], mean[use], color='black', label='mean')
-                    plt.fill_between(centres[use], mean[use]-std[use], mean[use]+std[use], alpha=0.3, 
-                                    color='gray', label='standard deviation')
-                    plt.xlabel('Redshift z')
-                    plt.ylabel('fractional MHI error')
-                    plt.ylim(-1,1)
-                    plt.legend()
-                    plt.savefig("MHI_err_mean_5yr_radius.png")
-
-                    plt.figure(figsize=[6,5], dpi=300)
-                    plt.plot(centres[use], median[use], color='black', label='median')
-                    plt.fill_between(centres[use], p16[use], p84[use], alpha=0.3, color='gray',
-                                    label='16th-84th percentile')
-                    plt.xlabel('Redshift z')
-                    plt.ylabel('fractional MHI error')
-                    plt.yscale('log')
-                    plt.legend()
-                    plt.savefig("MHI_err_median_5yr_radius_log.png")
-
-                    plt.figure(figsize=[6,5], dpi=300)
-                    plt.plot(centres[use], median[use], color='black', label='median')
-                    plt.fill_between(centres[use], p16[use], p84[use], alpha=0.3, color='gray',
-                                    label='16th-84th percentile')
-                    plt.xlabel('Redshift z')
-                    plt.ylabel('fractional MHI error')
-                    plt.legend()
-                    plt.savefig("MHI_err_median_5yr_radius.png")
-                    #plt.show()
 
                 plt.figure()
                 grid = np.logspace(5,11.5,100000)
@@ -439,9 +389,69 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
             end = time.time()
             print("Runtime is ", end-start, flush=True)
 
+    if confusion and rank==0:
+        global_Merr = np.concatenate(Merr_save)
+        global_z = np.concatenate(z_save)
+
+        mean, edges, _ = binned_statistic(global_z, global_Merr, statistic='mean', bins=z_bins)
+        median, _, _ = binned_statistic(global_z, global_Merr, statistic='median', bins=z_bins)
+        std, _, _ = binned_statistic(global_z, global_Merr, statistic='std', bins=z_bins)
+        count, _, _ = binned_statistic(global_z, global_Merr, statistic='count', bins=z_bins)
+        p16, _, _ = binned_statistic(global_z, global_Merr, bins=z_bins,
+                    statistic=lambda v: np.percentile(v, 16) if len(v) else np.nan)
+        p84, _, _ = binned_statistic(global_z, global_Merr, bins=z_bins,
+                    statistic=lambda v: np.percentile(v, 84) if len(v) else np.nan)
+
+        centres = 0.5*(edges[1:] + edges[:-1])
+        #use = count > 10
+        use = count > 1
+
+        np.save("Merr_stats.npy", np.asarray([centres, mean, median, std, count, p16, p84]))
+
+        plt.figure(figsize=[6,5], dpi=300)
+        plt.plot(centres[use], mean[use], color='black', label='mean')
+        plt.fill_between(centres[use], mean[use]-std[use], mean[use]+std[use], alpha=0.3, 
+                        color='gray', label='standard deviation')
+        plt.xlabel('Redshift z')
+        plt.ylabel('fractional MHI error')
+        plt.yscale('log')
+        plt.legend()
+        plt.savefig("MHI_err_mean_5yr_radius_log_1000.png")
+        #plt.show()
+
+        plt.figure(figsize=[6,5], dpi=300)
+        plt.plot(centres[use], mean[use], color='black', label='mean')
+        plt.fill_between(centres[use], mean[use]-std[use], mean[use]+std[use], alpha=0.3, 
+                        color='gray', label='standard deviation')
+        plt.xlabel('Redshift z')
+        plt.ylabel('fractional MHI error')
+        plt.ylim(-1,1)
+        plt.legend()
+        plt.savefig("MHI_err_mean_5yr_radius_1000.png")
+
+        plt.figure(figsize=[6,5], dpi=300)
+        plt.plot(centres[use], median[use], color='black', label='median')
+        plt.fill_between(centres[use], p16[use], p84[use], alpha=0.3, color='gray',
+                        label='16th-84th percentile')
+        plt.xlabel('Redshift z')
+        plt.ylabel('fractional MHI error')
+        plt.yscale('log')
+        plt.legend()
+        plt.savefig("MHI_err_median_5yr_radius_log_1000.png")
+
+        plt.figure(figsize=[6,5], dpi=300)
+        plt.plot(centres[use], median[use], color='black', label='median')
+        plt.fill_between(centres[use], p16[use], p84[use], alpha=0.3, color='gray',
+                        label='16th-84th percentile')
+        plt.xlabel('Redshift z')
+        plt.ylabel('fractional MHI error')
+        plt.legend()
+        plt.savefig("MHI_err_median_5yr_radius_1000.png")
+        #plt.show()
+
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=1, zmin=0, zmax=1, dec1=20, dec2=80, FluxCut=1, sigma=6, sigma_cut=6, confusionCorrect=False,
+    MonteCarlo_HIMF_parallel(trials=2, zmin=0.4, zmax=0.5, dec1=20, dec2=80, FluxCut=1, sigma=6, sigma_cut=6, confusionCorrect=False,
                              obs_year=5, Spectra=True, Plot=True, save=False, chooseHIMF=False, minW50=25, confusion=True)
     
     
