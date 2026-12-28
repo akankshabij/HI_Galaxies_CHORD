@@ -378,7 +378,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                     #use = count > 10
                     use = count > 1
 
-                    np.save("Merr_stats_50_Hz.npy", np.asarray([centres, mean, median, std, count, p16, p84]))
+                    np.save("Merr_stats_50_H0.npy", np.asarray([centres, mean, median, std, count, p16, p84]))
 
                     plt.figure(figsize=[6,5], dpi=300)
                     plt.plot(centres[use], mean[use], color='black', label='mean')
@@ -388,7 +388,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                     plt.ylabel('fractional MHI error')
                     plt.yscale('log')
                     plt.legend()
-                    plt.savefig("MHI_err_mean_5yr_radius_log_50_Hz.png")
+                    plt.savefig("MHI_err_mean_5yr_radius_log_50_H0.png")
                     #plt.show()
 
                     plt.figure(figsize=[6,5], dpi=300)
@@ -399,7 +399,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                     plt.ylabel('fractional MHI error')
                     plt.ylim(0,0.5)
                     plt.legend()
-                    plt.savefig("MHI_err_mean_5yr_radius_50_Hz.png")
+                    plt.savefig("MHI_err_mean_5yr_radius_50_H0.png")
 
                     plt.figure(figsize=[6,5], dpi=300)
                     plt.plot(centres[use], median[use], color='black', label='median')
@@ -409,7 +409,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                     plt.ylabel('fractional MHI error')
                     plt.yscale('log')
                     plt.legend()
-                    plt.savefig("MHI_err_median_5yr_radius_log_50_Hz.png")
+                    plt.savefig("MHI_err_median_5yr_radius_log_50_H0.png")
 
                     plt.figure(figsize=[6,5], dpi=300)
                     plt.plot(centres[use], median[use], color='black', label='median')
@@ -418,7 +418,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                     plt.xlabel('Redshift z')
                     plt.ylabel('fractional MHI error')
                     plt.legend()
-                    plt.savefig("MHI_err_median_5yr_radius_50_Hz.png")
+                    plt.savefig("MHI_err_median_5yr_radius_50_H0.png")
                     #plt.show()
 
                 plt.figure()

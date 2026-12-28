@@ -62,8 +62,8 @@ def draw_kappa_beta(n, R, L):
 
 def Draw_confused(W50, z, R):
     H0 = 70
-    H_z = H0*E(z)
-    #H_z = H0
+    #H_z = H0*E(z)
+    H_z = H0
     rng = np.random.default_rng()
     DC = co_dist(z)
     L_max = (W50 + 1000.)/(2*H_z)
