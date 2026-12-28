@@ -436,7 +436,7 @@ def m_av_mod(y,x,n):
     
 #     return val, numpy.mean(N_vals)
 
-def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5, m_maxtest=12.0):
+def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5, m_maxtest=12.0, M_det=False, M_62=True, Ms_01=False, M_01=False):
     '''Carries out an MC integration to find the expected number of sources in the cylindrical volume.'''
     
     w2_min = numpy.log10(25.)
@@ -465,15 +465,17 @@ def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5, m_maxtest=12.0):
     # sum of the spectra widths
     w_tot = 10.**numpy.transpose(numpy.tile(w1_vals,(N_rands,1))) + 10.**w2_vals
     #w_tot = w_tot*(1+z)
+    #L = w_tot/140
+    L = w_tot/(2*70*E(z))
 
     if M_det:
-        vals = numpy.sum(det_test_gen(m_vals,w2_vals,D,z)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam,1.),axis=1)
+        vals = numpy.sum(det_test_gen(m_vals,w2_vals,D,z)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(L,D_beam,1.),axis=1)
     elif M_62:
-        vals = numpy.sum(HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam,1.),axis=1)
+        vals = numpy.sum(HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(L,D_beam,1.),axis=1)
     elif Ms_01:
-        vals = numpy.sum(HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam,1.),axis=1)
+        vals = numpy.sum(HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(L,D_beam,1.),axis=1)
     elif M_01:
-        vals = numpy.sum(det_test_frac(numpy.transpose(numpy.tile(m1_vals,(N_rands,1))),m_vals,frac=0.1)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam,1.),axis=1)
+        vals = numpy.sum(det_test_frac(numpy.transpose(numpy.tile(m1_vals,(N_rands,1))),m_vals,frac=0.1)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(L,D_beam,1.),axis=1)
 
     vol = (m_max-m_min)*(w2_max-w2_min)
     
@@ -481,7 +483,7 @@ def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5, m_maxtest=12.0):
     #z_evo=1
     vals = z_evo*vals*vol/float(N_rands)
 
-    Mvals = numpy.sum(10**m_vals*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(w_tot/140.,D_beam,1.),axis=1)
+    Mvals = numpy.sum(10**m_vals*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(L,D_beam,1.),axis=1)
     Mvals = z_evo*Mvals*vol/float(N_rands)
     #print("Mvals for check is ", np.log10(Mvals))
     
@@ -580,10 +582,10 @@ PAF = False #This means only ASKAP PAFs, others may be set up differently
 
 #Only one can be set to True
 #Determine if blends are with other detections, all HI galaxies, galaxy above 0.1M*
-M_det = False
-M_62 = True
-Ms_01 = False
-M_01 = False
+# M_det = False
+# M_62 = True
+# Ms_01 = False
+# M_01 = False
 
 area = (4.*numpy.pi*numpy.pi/129600.)*13258.#CHORD  30940.#WALLABY  150.#DINGO  2800.#a.40  320.#PPS Strip 
 
