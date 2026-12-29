@@ -180,7 +180,9 @@ def Gen_Catalog(zmax, dec1, dec2, zmin=0, ra1=0, ra2=360, MHImin=5, MHImax=12,
             MHI = np.logspace(MHImin_i, MHImax, MHIres)
             n = gf.galaxy_density(MHI, phi_s=phi_s, M_s=M_s, alpha=alpha)
 
-        N = n * dV[i]
+        #N = n * dV[i]
+        rng = np.random.default_rng()
+        N = rng.poisson(n * dV[i])
         N = 0 if np.isinf(N) else int(N)
         local_Narr.append(N)
 
