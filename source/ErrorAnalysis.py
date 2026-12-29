@@ -353,6 +353,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
             #    np.save(f'catalogs_output/Convert_z_counts_checkpoint_wspectra_{obs_year}yr_z{zmax}_{i}.npy', z_Counts)
 
             if Plot:
+                plt.close('all')
                 #plt.figure()
                 #Vsurvey = VolumeFromDist(cosmo.comoving_distance(zmax).to_value(u.Mpc), solidang=solidang, Dmin=cosmo.comoving_distance(zmin).to_value(u.Mpc))
                 #f = Vmax / Vsurvey
@@ -396,6 +397,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                     plt.yscale('log')
                     plt.legend()
                     plt.savefig("MHI_err_medianmean_5yr_radius_log_100_Hz.png")
+                    plt.close()
                     #plt.show()
 
                     plt.figure(figsize=[6,5], dpi=300)
@@ -409,6 +411,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                     plt.ylabel('fractional MHI error')
                     plt.legend()
                     plt.savefig("MHI_err_medianmean_5yr_radius_100_Hz.png")
+                    plt.close()
 
                     # plt.figure(figsize=[6,5], dpi=300)
                     # plt.plot(centres[use], mean[use], color='black', label='mean')
@@ -459,6 +462,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 plt.title('5 year obs, sigma=4, sigma_cut=6, Mass correct')
                 #plt.show()
                 plt.savefig('Plots/HIMF_check_confusion.png')
+                plt.close()
 
                 plt.figure()
                 plt.step(bin_centers, Counts[0])
