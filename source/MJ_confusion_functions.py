@@ -489,7 +489,7 @@ def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5, m_maxtest=12.0, M
     
     return vals
 
-def P_blend(D,z,D_beam,N_rands=1000,den=False,RFI=False,m_mintest=5.0, m_maxtest=12.0):
+def P_blend(D,z,D_beam,N_rands=1000,den=False,RFI=False,m_mintest=5.0, m_maxtest=12.0, M_det=False, M_62=True, Ms_01=False, M_01=False):
     
     #####
     #Section for using density field and RFI
@@ -546,7 +546,7 @@ def P_blend(D,z,D_beam,N_rands=1000,den=False,RFI=False,m_mintest=5.0, m_maxtest
     
     t0 = time.time()
     #N_vals = numpy.array(map(lambda x: N_exp_old(D,z,x,D_beam,N_rands/100),w1_vals))
-    N_vals = n_MHI_frac*N_exp(D,z,m1_vals,w1_vals,D_beam,int(N_rands/1000),m_mintest=m_mintest, m_maxtest=m_maxtest)
+    N_vals = n_MHI_frac*N_exp(D,z,m1_vals,w1_vals,D_beam,int(N_rands/1000),m_mintest=m_mintest, m_maxtest=m_maxtest, M_det=M_det, M_62=M_62, Ms_01=Ms_01, M_01=M_01)
     #N_vals = n_MHI_frac*N_exp(D,z,m1_vals,w1_vals,D_beam,1000,m_mintest=m_mintest, m_maxtest=m_maxtest)
     #print(N_vals)
     t1 = time.time()

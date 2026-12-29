@@ -48,13 +48,13 @@ def fracConfusion_z(radius=True):
         D_beam = phys_size((beam/60.)*numpy.pi/180.,z_list[i]) # beam diameter
         if radius:
             D_beam = D_beam/2 # beam radius
-        p_list[i], _ = P_blend(D,z_list[i],D_beam,N_rands=100000,den=False,RFI=False)
+        p_list[i], _ = P_blend(D,z_list[i],D_beam,N_rands=100000,den=False,RFI=False,M_det=False,M_62=False,Ms_01=False,M_01=True)
     
     plt.figure()
     plt.plot(z_list, p_list)
     plt.show()
 
-    np.save("fracz_Mdet_z0p6_zstep500_radius_zevo.npy", p_list)
+    np.save("fracz_M0p1_z0p6_zstep500_radius_zevo_H0.npy", p_list)
 
 def plot_fracz_combined():
     z_step = 500./300000.
@@ -613,6 +613,20 @@ def compare_comovingD():
     plt.plot(z, DC2, linestyle='--')
     plt.show()
 
+def compare_H0_Hz():
+    z_step = 500./300000.
+    zstart=z_step/2
+    z_list = numpy.arange(zstart,0.6,z_step)
+
+    p_H0 = np.load('fracz_M0p1_z0p6_zstep500_radius_zevo_H0.npy')
+    p_Hz = np.load('fracz_M0p1_z0p6_zstep500_radius_zevo_Hz.npy')
+
+    plt.figure()
+    plt.plot(z_list, p_H0, label='with H0')
+    plt.plot(z_list, p_Hz, label='with Hz')
+    plt.legend()
+    plt.show()
+
 # def plot_Mlim_Mstack():
 #     Mstack_Jones = np.load('../../stacking_OG/HI_stack_confusion/code/Mstack_Jones.npy')
 #     z = Mstack_Jones[0] ; Mstack = Mstack_Jones[1]
@@ -646,7 +660,9 @@ def compare_comovingD():
 #     plt.show()
     
 #compare_detectionLimit()
-
+#plot_fracz_combined()
+fracConfusion_z()
+compare_H0_Hz()
 #plot_fracz_combined()
 #calc_Mstack(Nruns=1)
 #plot_Mlim_Mstack()

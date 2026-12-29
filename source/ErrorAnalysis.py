@@ -369,56 +369,75 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                     median, _, _ = binned_statistic(global_z, global_Merr, statistic='median', bins=z_bins)
                     std, _, _ = binned_statistic(global_z, global_Merr, statistic='std', bins=z_bins)
                     count, _, _ = binned_statistic(global_z, global_Merr, statistic='count', bins=z_bins)
+                    p5, _, _ = binned_statistic(global_z, global_Merr, bins=z_bins,
+                                statistic=lambda v: np.percentile(v, 5) if len(v) else np.nan)
                     p16, _, _ = binned_statistic(global_z, global_Merr, bins=z_bins,
                                 statistic=lambda v: np.percentile(v, 16) if len(v) else np.nan)
                     p84, _, _ = binned_statistic(global_z, global_Merr, bins=z_bins,
                                 statistic=lambda v: np.percentile(v, 84) if len(v) else np.nan)
+                    p95, _, _ = binned_statistic(global_z, global_Merr, bins=z_bins,
+                                statistic=lambda v: np.percentile(v, 95) if len(v) else np.nan)
 
                     centres = 0.5*(edges[1:] + edges[:-1])
-                    #use = count > 10
-                    use = count > 1
+                    use = count > 10
+                    #use = count > 1
 
-                    np.save("Merr_stats_50_H0.npy", np.asarray([centres, mean, median, std, count, p16, p84]))
+                    np.save("Merr_stats_100_Hz.npy", np.asarray([centres, mean, median, std, count, p5, p16, p84, p95]))
 
                     plt.figure(figsize=[6,5], dpi=300)
-                    plt.plot(centres[use], mean[use], color='black', label='mean')
-                    plt.fill_between(centres[use], mean[use]-std[use], mean[use]+std[use], alpha=0.3, 
-                                    color='gray', label='standard deviation')
+                    plt.plot(centres[use], mean[use], color='blue', label='mean', linestyle='--')
+                    plt.plot(centres[use], median[use], color='black', label='median')
+                    plt.fill_between(centres[use], p5[use], p95[use], alpha=0.3, color='lightgray',
+                                    label='5th-95th percentile')
+                    plt.fill_between(centres[use], p16[use], p84[use], alpha=0.3, color='gray',
+                                    label='16th-84th percentile')
                     plt.xlabel('Redshift z')
                     plt.ylabel('fractional MHI error')
                     plt.yscale('log')
                     plt.legend()
-                    plt.savefig("MHI_err_mean_5yr_radius_log_50_H0.png")
+                    plt.savefig("MHI_err_medianmean_5yr_radius_log_100_Hz.png")
                     #plt.show()
 
                     plt.figure(figsize=[6,5], dpi=300)
                     plt.plot(centres[use], mean[use], color='black', label='mean')
-                    plt.fill_between(centres[use], mean[use]-std[use], mean[use]+std[use], alpha=0.3, 
-                                    color='gray', label='standard deviation')
-                    plt.xlabel('Redshift z')
-                    plt.ylabel('fractional MHI error')
-                    plt.ylim(0,0.5)
-                    plt.legend()
-                    plt.savefig("MHI_err_mean_5yr_radius_50_H0.png")
-
-                    plt.figure(figsize=[6,5], dpi=300)
-                    plt.plot(centres[use], median[use], color='black', label='median')
-                    plt.fill_between(centres[use], p16[use], p84[use], alpha=0.3, color='gray',
-                                    label='16th-84th percentile')
-                    plt.xlabel('Redshift z')
-                    plt.ylabel('fractional MHI error')
-                    plt.yscale('log')
-                    plt.legend()
-                    plt.savefig("MHI_err_median_5yr_radius_log_50_H0.png")
-
-                    plt.figure(figsize=[6,5], dpi=300)
-                    plt.plot(centres[use], median[use], color='black', label='median')
+                    plt.plot(centres[use], median[use], color='blue', label='median')
+                    plt.fill_between(centres[use], p5[use], p95[use], alpha=0.3, color='lightgray',
+                                    label='5th-95th percentile')
                     plt.fill_between(centres[use], p16[use], p84[use], alpha=0.3, color='gray',
                                     label='16th-84th percentile')
                     plt.xlabel('Redshift z')
                     plt.ylabel('fractional MHI error')
                     plt.legend()
-                    plt.savefig("MHI_err_median_5yr_radius_50_H0.png")
+                    plt.savefig("MHI_err_medianmean_5yr_radius_100_Hz.png")
+
+                    # plt.figure(figsize=[6,5], dpi=300)
+                    # plt.plot(centres[use], mean[use], color='black', label='mean')
+                    # plt.fill_between(centres[use], mean[use]-std[use], mean[use]+std[use], alpha=0.3, 
+                    #                 color='gray', label='standard deviation')
+                    # plt.xlabel('Redshift z')
+                    # plt.ylabel('fractional MHI error')
+                    # plt.ylim(0,0.5)
+                    # plt.legend()
+                    # plt.savefig("MHI_err_mean_5yr_radius_50_H0.png")
+
+                    # plt.figure(figsize=[6,5], dpi=300)
+                    # plt.plot(centres[use], median[use], color='black', label='median')
+                    # plt.fill_between(centres[use], p16[use], p84[use], alpha=0.3, color='gray',
+                    #                 label='16th-84th percentile')
+                    # plt.xlabel('Redshift z')
+                    # plt.ylabel('fractional MHI error')
+                    # plt.yscale('log')
+                    # plt.legend()
+                    # plt.savefig("MHI_err_median_5yr_radius_log_50_H0.png")
+
+                    # plt.figure(figsize=[6,5], dpi=300)
+                    # plt.plot(centres[use], median[use], color='black', label='median')
+                    # plt.fill_between(centres[use], p16[use], p84[use], alpha=0.3, color='gray',
+                    #                 label='16th-84th percentile')
+                    # plt.xlabel('Redshift z')
+                    # plt.ylabel('fractional MHI error')
+                    # plt.legend()
+                    # plt.savefig("MHI_err_median_5yr_radius_50_H0.png")
                     #plt.show()
 
                 plt.figure()
@@ -453,7 +472,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=50, zmin=0, zmax=0.6, dec1=20, dec2=80, FluxCut=1, sigma=6, sigma_cut=6, confusionCorrect=False,
+    MonteCarlo_HIMF_parallel(trials=100, zmin=0, zmax=0.6, dec1=20, dec2=80, FluxCut=1, sigma=6, sigma_cut=6, confusionCorrect=False,
                              obs_year=5, Spectra=True, Plot=True, save=False, chooseHIMF=False, minW50=25, confusion=True)
     
     
