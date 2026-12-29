@@ -183,7 +183,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
     solidang = solid_angle(dec1=dec1, dec2=dec2, ra1=0, ra2=360)
     #print("solidang is ", solidang)
     #bins = np.arange(4.9, 12.2, 0.1)
-    bins = np.arange(4.9, 12.2, 0.05)
+    bins = np.arange(4.9, 12.2, 0.07)
     binwidth = (bins[1:])-(bins[:-1])
     bin_centers = mid_bin(bins)
 
@@ -468,7 +468,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 plt.figure()
                 plt.step(bin_centers, Counts[0])
                 plt.yscale('log')
-                #plt.show()
+                plt.show()
                 plt.close()
             
             end = time.time()
@@ -478,7 +478,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=2, zmin=0.3, zmax=0.6, dec1=20, dec2=80, FluxCut=1, sigma=6, sigma_cut=6, confusionCorrect=False,
+    MonteCarlo_HIMF_parallel(trials=1000, zmin=0.3, zmax=0.6, dec1=20, dec2=80, FluxCut=1, sigma=6, sigma_cut=6, confusionCorrect=False,
                              obs_year=5, Spectra=True, Plot=False, save=False, chooseHIMF=True, minW50=25, confusion=False)
     
     
