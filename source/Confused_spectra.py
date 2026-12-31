@@ -90,7 +90,7 @@ def check_average(MHI, W50, z, trials=1000):
     D_beam = phys_size((beam/60.)*numpy.pi/180.,z)
     # calculate how number of sources in beam 
     N = N_exp(DC,z,[np.log10(MHI)],[np.log10(W50)],D_beam/2,N_rands=1000)
-    print("N is ", N)
+    #print("N is ", N)
     MHI_sum = np.zeros(trials)
     N_avg = np.zeros(trials)
     for i in np.arange(trials):
@@ -98,8 +98,8 @@ def check_average(MHI, W50, z, trials=1000):
         MHI_sum[i] = np.sum(MHI_draw)
         N_avg[i] = len(MHI_draw)
     MHI_avg = np.mean(MHI_sum)
-    print("MHI_avg is ", np.log10(MHI_avg))
-    print("Navg is ", np.mean(N_avg))
+    #print("MHI_avg is ", np.log10(MHI_avg))
+    #print("Navg is ", np.mean(N_avg))
 
 
 def plot_clustering(n, R, L):
@@ -132,12 +132,12 @@ def combined_spectra(MHI, W50, z, ra, dec, RMS_Jy, faxis, trails=1):
     D_beam = phys_size((CHORD_beam/60.)*numpy.pi/180.,z)
     # calculate how number of sources in beam 
     N = N_exp(DC,z,[np.log10(MHI)],[np.log10(W50)],D_beam/2,N_rands=10000)
-    print("N is ", N)
+    #print("N is ", N)
     MHI_draw, W50_draw, z_draw, kappa = Draw_confused(W50, z, D_beam/2)
     f_array = []
     Sf_array = []
     M_sum=0
-    print("from draw 'N' is ", len(MHI_draw))
+    #print("from draw 'N' is ", len(MHI_draw))
 
     for i in np.arange(len(MHI_draw)):
         M_sum += MHI_draw[i]
@@ -260,8 +260,8 @@ def check_Mdet_W50det(z, MHI, W50, RMS_mJy, sigma=6):
 
 
 #combined_spectra(10**10.5, W50=600, z=0.3, ra=45, dec=45, RMS_Jy=0.3e1-3, faxis=None)
-if __name__ == "__main__":
-    check_average(MHI=10**10, W50=100, z=0.08, trials=5000)
+#if __name__ == "__main__":
+    #check_average(MHI=10**10, W50=100, z=0.08, trials=5000)
     #plot_clustering(n=100000, R=10, L=10)
     #Draw_confused(W50=700, z=0.3, R=3)
     #Draw_Stack(10**10, W50=700, z=0.3, ra=45, dec=45)
