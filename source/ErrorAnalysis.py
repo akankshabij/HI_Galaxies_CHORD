@@ -474,9 +474,11 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
             end = time.time()
             print("Runtime is ", end-start, flush=True)
 
-    if rank==0: 
-        np.save(f'phi_counts_1HIMF.npy', np.asarray([phi, Counts]))
-        np.save(f'phi_counts_confusion.npy', np.asarray([phi_confusion, Counts_confusion]))
+            np.save(f'phi_counts_1HIMF.npy', np.asarray([phi, Counts]))
+            np.save(f'phi_counts_confusion.npy', np.asarray([phi_confusion, Counts_confusion]))
+
+    #if rank==0: 
+
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
