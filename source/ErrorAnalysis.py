@@ -482,7 +482,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=100, zmin=0.25, zmax=0.6, dec1=20, dec2=80, FluxCut=1, sigma=5, sigma_cut=10, confusionCorrect=False,
+    MonteCarlo_HIMF_parallel(trials=10, zmin=0.25, zmax=0.6, dec1=20, dec2=80, FluxCut=1, sigma=5, sigma_cut=10, confusionCorrect=False,
                              obs_year=5, Spectra=True, Plot=False, save=False, chooseHIMF=False, minW50=25, confusion=True)
     
     
