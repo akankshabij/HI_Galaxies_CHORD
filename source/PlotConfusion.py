@@ -628,8 +628,8 @@ def compare_H0_Hz():
     plt.show()
 
 def phi_confusion():
-    bins = np.arange(4.9, 12.2, 0.07)
-    stats_HIMF = np.load('/Users/akankshabij/Documents/PhD/CANFAR/phi_counts_drawHIMFpoisson.npy')
+    bins = np.arange(4.9, 12.2, 0.1)
+    stats_HIMF = np.load('/Users/akankshabij/Documents/PhD/CANFAR/phi_counts.npy')
     stats_confused = np.load('/Users/akankshabij/Documents/PhD/CANFAR/phi_counts_confusion.npy')
     phi_HIMF = stats_HIMF[0]
     counts_HIMF = stats_HIMF[1]
