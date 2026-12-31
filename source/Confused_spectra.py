@@ -101,6 +101,7 @@ def check_average(MHI, W50, z, trials=1000):
     print("MHI_avg is ", np.log10(MHI_avg))
     print("Navg is ", np.mean(N_avg))
 
+
 def plot_clustering(n, R, L):
     kappa, beta = draw_kappa_beta(n, R, L)
 
@@ -131,12 +132,12 @@ def combined_spectra(MHI, W50, z, ra, dec, RMS_Jy, faxis, trails=1):
     D_beam = phys_size((CHORD_beam/60.)*numpy.pi/180.,z)
     # calculate how number of sources in beam 
     N = N_exp(DC,z,[np.log10(MHI)],[np.log10(W50)],D_beam/2,N_rands=10000)
-    #print("N is ", N)
+    print("N is ", N)
     MHI_draw, W50_draw, z_draw, kappa = Draw_confused(W50, z, D_beam/2)
     f_array = []
     Sf_array = []
     M_sum=0
-    #print("from draw 'N' is ", len(MHI_draw))
+    print("from draw 'N' is ", len(MHI_draw))
 
     for i in np.arange(len(MHI_draw)):
         M_sum += MHI_draw[i]

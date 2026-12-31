@@ -635,12 +635,17 @@ def phi_confusion():
     phi_true = np.array(stats_HIMF[0])     
     counts_true = np.asarray(stats_HIMF[1])
     phi_conf = np.array(stats_confused[0])
+    print(phi_conf[0])
     counts_conf = np.array(stats_confused[1])
 
     bad = np.median(counts_true, axis=0) < 10            # shape (n_bins,)
     phi_true[:, bad] = np.nan
-    bad_conf = np.median(counts_conf, axis=0) < 10
+    remove0 = counts_conf==0
+    counts_conf[remove0]=np.nan
+    bad_conf = np.nanmedian(counts_conf, axis=0) < 10
     phi_conf[:, bad_conf] = np.nan
+    remove0 = phi_conf==0
+    phi_conf[remove0]=np.nan
 
     phi_16, phi_med, phi_84 = np.nanpercentile(phi_true, [16, 50, 84], axis=0)
     conf_16, conf_med, conf_84 = np.nanpercentile(phi_conf, [16, 50, 84], axis=0)
