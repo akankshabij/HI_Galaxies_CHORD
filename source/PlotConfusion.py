@@ -32,10 +32,10 @@ def compare_confusion_zwidths():
     plt.plot(z_list, fracz_M0p1_z, color='red', linestyle='--')
     plt.show()
 
-def fracConfusion_z(radius=True):
+def fracConfusion_z(radius=False):
     z_step = 500./300000.
     zstart=z_step/2
-    z_list = numpy.arange(zstart,0.6,z_step)
+    z_list = numpy.arange(zstart,0.25,z_step)
     p_list = numpy.zeros(len(z_list))
 
     for i in range(len(p_list)):
@@ -54,7 +54,7 @@ def fracConfusion_z(radius=True):
     plt.plot(z_list, p_list)
     plt.show()
 
-    np.save("fracz_M0p1_z0p6_zstep500_radius_zevo_H0.npy", p_list)
+    np.save("WALLABY_fracz_M01_z0p25_zstep500.npy", p_list)
 
 def plot_fracz_combined():
     z_step = 500./300000.
@@ -627,42 +627,78 @@ def compare_H0_Hz():
     plt.legend()
     plt.show()
 
-# def plot_Mlim_Mstack():
-#     Mstack_Jones = np.load('../../stacking_OG/HI_stack_confusion/code/Mstack_Jones.npy')
-#     z = Mstack_Jones[0] ; Mstack = Mstack_Jones[1]
-#     obs_yrs = [1,2,3,5]
-#     RMS = []
-#     MHI_lims = []
-#     plt.figure(figsize=[5,3], dpi=200)
-#     plt.plot(z, Mstack, label='Mstack', color='black', linestyle='--')
-#     upchan_res = width_vel2freq(5)
-#     print("upchan res", upchan_res)
+def phi_confusion():
+    bins = np.arange(4.9, 12.2, 0.07)
+    stats_HIMF = np.load('/Users/akankshabij/Documents/PhD/CANFAR/phi_counts_drawHIMFpoisson.npy')
+    stats_confused = np.load('/Users/akankshabij/Documents/PhD/CANFAR/phi_counts_confusion.npy')
+    phi_HIMF = stats_HIMF[0]
+    counts_HIMF = stats_HIMF[1]
+    print(counts_HIMF.shape)
+    phi_confused = stats_confused[0]
+    counts_confused = stats_confused[1]
     
-#     for yr in obs_yrs:
-#         _, RMS_mJy, _ = build_survey(switch_int=7, obs_years=yr, z=z, start=20, end=80)
-#         RMS.append(RMS_mJy)
-#         MHI_lim = estimate_MHImax(z=z, sigma=6, RMS_chan=RMS_mJy,  DeltaV=25, chan_width=upchan_res)
-#         MHI_lims.append(MHI_lim)
-#         rms = RMS_mJy[0]
-#         plt.plot(z, MHI_lim, label=f'MHI detection limit for {yr}-year survey, RMS={rms:.2f} mJy for 5 km/s')
-#         plt.yscale('log')
-#         plt.xlabel('Redshift z')
-#         plt.ylabel('MHI (M$_{\odot}$)')
-#     plt.legend()
-#     plt.show()
+    # don't count bins with less than 10 data points
+    mask = counts_HIMF < 10
+    print(mask.shape)
+    print(phi_HIMF.shape)
+    phi_HIMF[mask] = np.nan
+    #remove0 = phi_HIMF==0
+    #phi_HIMF[remove0] = np.nan
+    
+    mid_bins = 0.5*(bins[1:] + bins[:-1])
+    JonesHIMF = HIMF_Jones2018(MHI=MHI_grid)
+    bin_mask = (mid_bins > 10) & (mid_bins < 11)
 
-#     plt.figure(figsize=[5,3], dpi=200)
-#     for i in np.arange(len(obs_yrs)):
-#         Mstack_Mlim = Mstack / MHI_lims[i]
-#         plt.plot(z, Mstack_Mlim, label=f'MHI detection limit for {obs_yrs[i]}-year survey, RMS={RMS[i][0]:.2f} mJy for 5 km/s')
-#         plt.
-#     plt.legend()
-#     plt.show()
+    phi_med = np.nanpercentile(phi_HIMF, 50, axis=0)
+    phi_16  = np.nanpercentile(phi_HIMF, 16, axis=0)
+    phi_84  = np.nanpercentile(phi_HIMF, 84, axis=0)
+
+    fig, axs = plt.subplots(2, 1, figsize=(5.5, 7.3), dpi=300, sharex=True)#, gridspec_kw={'height_ratios': [1, 1, 0.4]})
+    plt.subplots_adjust(hspace=0)
+    axs[0].fill_between(mid_bins[1:], phi_16[1:], phi_84[1:], alpha=0.3, color='gray')
+    axs[0].plot(np.log10(MHI_grid), JonesHIMF, label='Jones+2018', color='gray', linewidth=1, linestyle='--')
+    #axs[]
+    axs[0].set_yscale('log')
+    axs[0].set_xlim(10,11.3)
+    axs[0].set_ylim(10**(-7.5), 10**(-2.5))
+    plt.show()
+
+def plot_Mlim_Mstack():
+    Mstack_Jones = np.load('../../stacking_OG/HI_stack_confusion/code/Mstack_Jones.npy')
+    z = Mstack_Jones[0] ; Mstack = Mstack_Jones[1]
+    obs_yrs = [1,2,3,5]
+    RMS = []
+    MHI_lims = []
+    plt.figure(figsize=[5,3], dpi=200)
+    plt.plot(z, Mstack, label='Mstack', color='black', linestyle='--')
+    upchan_res = width_vel2freq(5)
+    print("upchan res", upchan_res)
     
+    for yr in obs_yrs:
+        _, RMS_mJy, _ = build_survey(switch_int=7, obs_years=yr, z=z, start=20, end=80)
+        RMS.append(RMS_mJy)
+        MHI_lim = estimate_MHImax(z=z, sigma=6, RMS_chan=RMS_mJy,  DeltaV=25, chan_width=upchan_res)
+        MHI_lims.append(MHI_lim)
+        rms = RMS_mJy[0]
+        plt.plot(z, MHI_lim, label=f'MHI detection limit for {yr}-year survey, RMS={rms:.2f} mJy for 5 km/s')
+        plt.yscale('log')
+        plt.xlabel('Redshift z')
+        plt.ylabel('MHI (M$_{\odot}$)')
+    plt.legend()
+    plt.show()
+
+    plt.figure(figsize=[5,3], dpi=200)
+    for i in np.arange(len(obs_yrs)):
+        Mstack_Mlim = Mstack / MHI_lims[i]
+        plt.plot(z, Mstack_Mlim, label=f'MHI detection limit for {obs_yrs[i]}-year survey, RMS={RMS[i][0]:.2f} mJy for 5 km/s')
+    plt.legend()
+    plt.show()
+    
+phi_confusion()
 #compare_detectionLimit()
 #plot_fracz_combined()
-fracConfusion_z()
-compare_H0_Hz()
+#fracConfusion_z()
+#compare_H0_Hz()
 #plot_fracz_combined()
 #calc_Mstack(Nruns=1)
 #plot_Mlim_Mstack()

@@ -101,14 +101,14 @@ def Sint(MHI, D, z):
     c = 2.356*10**5
     return MHI / ((1+z)*c*D**2)
 
-def det_lim_gen(w,D,z,f_b=1,D_C=None):
+def det_lim_gen_Bij(w,D,z,f_b=1,D_C=None):
     W50 = 10**w
     _, RMS_mJy, _ = build_survey(switch_int=7, obs_years=5, z=z, start=20, end=80)
     #print(RMS_mJy)
     MHI_lim = gf.estimate_MHImax(z=z, sigma=6, RMS_chan=RMS_mJy,  DeltaV=W50, chan_width=gf.width_vel2freq(5))
     return numpy.log10(MHI_lim)
 
-def det_lim_gen_Jones(w,D,z,f_b=1.):
+def det_lim_gen(w,D,z,f_b=1.):
     #Returns the minimum detectable M_HI
     #W50 is in km/s
     #D is in Mpc
@@ -159,7 +159,7 @@ def det_lim_gen_JonesModified(w,D,z,f_b=1.):
     else:
         return numpy.log10((2.356E5)*SN_T*(D**2.)*W50*S_rms/(f_b*numpy.sqrt(f_smo)*1000.*(1+z)))
 
-def det_test_gen_Jones(m,w,D,z,f_b=1.):
+def det_test_gen(m,w,D,z,f_b=1.):
     
     v_ch = 299792.458*f_ch/1420405751.77 #w here is the intrinsic value
     
@@ -177,7 +177,7 @@ def det_test_gen_Jones(m,w,D,z,f_b=1.):
     
     return numpy.array(numpy.greater_equal(m,m_cut),dtype='float')
 
-def det_test_gen(m,w,D,z,f_b=1.):
+def det_test_gen_Bij(m,w,D,z,f_b=1.):
     
     m_cut = det_lim_gen(w,D,z,f_b=1,D_C=None)
     
@@ -205,7 +205,7 @@ def w_for_det_gen_JonesModified(m,D,z,f_b=1.):
         else:
             return numpy.log10(min((1000.*f_b*M_HI*numpy.sqrt((10.**2.5)/(v_ch))/((2.356E5)*SN_T*(D**2.)*S_rms)),((1000.*f_b*M_HI/((2.356E5)*SN_T*(D**2.)*S_rms*numpy.sqrt(v_ch))))**2.))
 
-def w_for_det_gen_Jones(m,D,z,f_b=1.):
+def w_for_det_gen(m,D,z,f_b=1.):
     
     v_ch = 299792.458*f_ch/1420405751.77 #This is for the intrinsic velocity width
     
@@ -222,7 +222,7 @@ def w_for_det_gen_Jones(m,D,z,f_b=1.):
         else:
             return numpy.log10(min((1000.*f_b*M_HI*numpy.sqrt((10.**2.5)/(2.*v_ch))/((2.356E5)*SN_T*(D**2.)*S_rms)),((1000.*f_b*M_HI/((2.356E5)*SN_T*(D**2.)*S_rms*numpy.sqrt(2.*v_ch))))**2.))
 
-def w_for_det_gen(m,D,z,f_b=1.):
+def w_for_det_gen_Bij(m,D,z,f_b=1.):
     MHI = 10.**m
     _, RMS_mJy, _ = build_survey(switch_int=7, obs_years=5, z=z, start=20, end=80)
     W50 = estimate_W50det(MHI, z, RMS_mJy=RMS_mJy, sigma=6, chan_width=gf.width_vel2freq(5))
@@ -465,8 +465,8 @@ def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5, m_maxtest=12.0, M
     # sum of the spectra widths
     w_tot = 10.**numpy.transpose(numpy.tile(w1_vals,(N_rands,1))) + 10.**w2_vals
     #w_tot = w_tot*(1+z)
-    #L = w_tot/140
-    L = w_tot/(2*70*E(z))
+    L = w_tot/140
+    #L = w_tot/(2*70*E(z)) # update H0 to H(z) by Akanksha 
 
     if M_det:
         vals = numpy.sum(det_test_gen(m_vals,w2_vals,D,z)*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(L,D_beam,1.),axis=1)
@@ -479,8 +479,8 @@ def N_exp(D,z,m1_vals,w1_vals,D_beam,N_rands=1000,m_mintest=5, m_maxtest=12.0, M
 
     vol = (m_max-m_min)*(w2_max-w2_min)
     
-    z_evo = E(z)**2 # z evolution added by Akanksha to match Jones 2016
-    #z_evo=1
+    #z_evo = E(z)**2 # z evolution added by Akanksha to match Jones 2016
+    z_evo=1
     vals = z_evo*vals*vol/float(N_rands)
 
     Mvals = numpy.sum(10**m_vals*HIMF(m_vals)*p_w_m(w2_vals,m_vals)*m_av_mod(L,D_beam,1.),axis=1)
@@ -569,9 +569,9 @@ def P_blend(D,z,D_beam,N_rands=1000,den=False,RFI=False,m_mintest=5.0, m_maxtest
 
 #Set the rms noise per beam, per channel for the relevant survey
 #Also set the channel width
-S_rms = 0.3#5yrCHORD #0.61#1yrCHORD  #3.4#ALFALFA  1.592#WALLABY  0.201#DINGO  13.#HIPASS  0.937#WNSHS  0.09#DINGO_UD #mJy
-f_ch = 23689.8#CHORDup 195312.5#CHORDnative  24400.#ALFALFA  18270.#ASKAP  (64.E6)/1024.#HIPASS 
-beam = 3.973#4 #arcmin
+S_rms = 0.81#WALLABY #0.3#5yrCHORD #0.61#1yrCHORD  #3.4#ALFALFA  1.592#WALLABY  0.201#DINGO  13.#HIPASS  0.937#WNSHS  0.09#DINGO_UD #mJy
+f_ch = 71069. #23689.8#CHORDup 195312.5#CHORDnative  24400.#ALFALFA  18270.#ASKAP  (64.E6)/1024.#HIPASS 
+beam = 0.5#WALLABY #3.973#4 #arcmin
 T_int = 1.#Integration time in multiples of ALFALFA T_int
 S_rms = S_rms/numpy.sqrt(T_int)
 
@@ -587,7 +587,7 @@ PAF = False #This means only ASKAP PAFs, others may be set up differently
 # Ms_01 = False
 # M_01 = False
 
-area = (4.*numpy.pi*numpy.pi/129600.)*13258.#CHORD  30940.#WALLABY  150.#DINGO  2800.#a.40  320.#PPS Strip 
+area = (4.*numpy.pi*numpy.pi/129600.)*30940. #13258.#CHORD  30940.#WALLABY  150.#DINGO  2800.#a.40  320.#PPS Strip 
 
 # # def FracConf_MassBins():
 # mass = [5,6,7,8,9,10,11]

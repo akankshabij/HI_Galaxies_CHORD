@@ -182,8 +182,8 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
     upchan_res = width_vel2freq(del_Vrest=5)
     solidang = solid_angle(dec1=dec1, dec2=dec2, ra1=0, ra2=360)
     #print("solidang is ", solidang)
-    #bins = np.arange(4.9, 12.2, 0.1)
-    bins = np.arange(4.9, 12.2, 0.07)
+    bins = np.arange(4.9, 12.2, 0.1)
+    #bins = np.arange(4.9, 12.2, 0.07)
     binwidth = (bins[1:])-(bins[:-1])
     bin_centers = mid_bin(bins)
 
@@ -449,19 +449,19 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                 HIMF = schechter_fit_lg(grid, phi_s=phi_s, M_s=M_s, alpha=alpha)
                 plt.plot(np.log10(grid), HIMF)
                 plt.plot(np.log10(grid), HIMF_Jones2018(MHI=grid), color='black', linestyle='--')
-                #phi[i][Counts[i] < 10] = np.nan
+                phi[i][Counts[i] < 10] = np.nan
                 #phi_confusion[i][Counts_confusion[i] < 10] = np.nan
                 #print("phi is ", phi[i])
                 #print("Counts is ", Counts[i])
                 plt.scatter(bin_centers, phi[i], label='spectra without confusion', s=6)
-                plt.scatter(bin_centers, phi_confusion[i], color='red', label='spectra with confusion', s=6)
+                #plt.scatter(bin_centers, phi_confusion[i], color='red', label='spectra with confusion', s=6)
                 plt.ylabel('$\phi(M_{HI})h_{70}^{-3}$[Mpc$^{-3}$ dex$^{-1}$]')
                 plt.xlabel('log($M_{HI}h^{2}_{70}/M_{\odot}$)')
                 #plt.xlim(10.3,11.3)
                 plt.yscale('log')
                 plt.legend()
                 plt.title('5 year obs, sigma=4, sigma_cut=6, Mass correct')
-                #plt.show()
+                plt.show()
                 plt.savefig('Plots/HIMF_check_confusion.png')
                 plt.close()
 
@@ -475,11 +475,11 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
             print("Runtime is ", end-start, flush=True)
 
     np.save(f'phi_counts.npy', np.asarray([phi, Counts]))
-    np.save(f'phi_counts_confusion.npy', np.asarray([phi_confusion, Counts_confusion]))
+    #np.save(f'phi_counts_confusion.npy', np.asarray([phi_confusion, Counts_confusion]))
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=1000, zmin=0.3, zmax=0.6, dec1=20, dec2=80, FluxCut=1, sigma=6, sigma_cut=6, confusionCorrect=False,
-                             obs_year=5, Spectra=True, Plot=False, save=False, chooseHIMF=False, minW50=25, confusion=True)
+    MonteCarlo_HIMF_parallel(trials=100, zmin=0.25, zmax=0.6, dec1=20, dec2=80, FluxCut=1, sigma=6, sigma_cut=6, confusionCorrect=False,
+                             obs_year=5, Spectra=True, Plot=False, save=False, chooseHIMF=True, minW50=25, confusion=False)
     
     
