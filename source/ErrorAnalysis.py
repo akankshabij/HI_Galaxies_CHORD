@@ -474,7 +474,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
             end = time.time()
             print("Runtime is ", end-start, flush=True)
 
-    np.save(f'phi_counts.npy', np.asarray([phi, Counts]))
+    np.save(f'phi_counts_wpoisson.npy', np.asarray([phi, Counts]))
     #np.save(f'phi_counts_confusion.npy', np.asarray([phi_confusion, Counts_confusion]))
 
 if __name__ == "__main__":

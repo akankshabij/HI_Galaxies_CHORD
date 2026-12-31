@@ -631,27 +631,22 @@ def phi_confusion():
     bins = np.arange(4.9, 12.2, 0.1)
     stats_HIMF = np.load('/Users/akankshabij/Documents/PhD/CANFAR/phi_counts.npy')
     stats_confused = np.load('/Users/akankshabij/Documents/PhD/CANFAR/phi_counts_confusion.npy')
-    phi_HIMF = stats_HIMF[0]
-    counts_HIMF = stats_HIMF[1]
-    print(counts_HIMF.shape)
-    phi_confused = stats_confused[0]
-    counts_confused = stats_confused[1]
-    
-    # don't count bins with less than 10 data points
-    mask = counts_HIMF < 10
-    print(mask.shape)
-    print(phi_HIMF.shape)
-    phi_HIMF[mask] = np.nan
-    #remove0 = phi_HIMF==0
-    #phi_HIMF[remove0] = np.nan
+    #phi_HIMF = stats_HIMF[0]
+    #counts_HIMF = stats_HIMF[1]
+
+    phi_true = np.array(stats_HIMF[0], dtype=float)      # copies, so originals aren't changed
+    phi_conf = np.array(stats_confused[0], dtype=float)
+    counts_true = np.asarray(stats_HIMF[1])
+
+    bad = np.median(counts_true, axis=0) < 10            # shape (n_bins,)
+    phi_true[:, bad] = np.nan
+    #phi_conf[:, bad] = np.nan
+
+    phi_16, phi_med, phi_84 = np.nanpercentile(phi_true, [16, 50, 84], axis=0)
+    #c16, cmed, c84 = np.nanpercentile(phi_conf, [16, 50, 84], axis=0)
     
     mid_bins = 0.5*(bins[1:] + bins[:-1])
     JonesHIMF = HIMF_Jones2018(MHI=MHI_grid)
-    bin_mask = (mid_bins > 10) & (mid_bins < 11)
-
-    phi_med = np.nanpercentile(phi_HIMF, 50, axis=0)
-    phi_16  = np.nanpercentile(phi_HIMF, 16, axis=0)
-    phi_84  = np.nanpercentile(phi_HIMF, 84, axis=0)
 
     fig, axs = plt.subplots(2, 1, figsize=(5.5, 7.3), dpi=300, sharex=True)#, gridspec_kw={'height_ratios': [1, 1, 0.4]})
     plt.subplots_adjust(hspace=0)
@@ -659,7 +654,7 @@ def phi_confusion():
     axs[0].plot(np.log10(MHI_grid), JonesHIMF, label='Jones+2018', color='gray', linewidth=1, linestyle='--')
     #axs[]
     axs[0].set_yscale('log')
-    axs[0].set_xlim(10,11.3)
+    axs[0].set_xlim(10,11)
     axs[0].set_ylim(10**(-7.5), 10**(-2.5))
     plt.show()
 
