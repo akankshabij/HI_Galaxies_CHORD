@@ -127,7 +127,8 @@ def combined_spectra(MHI, W50, z, ra, dec, RMS_Jy, faxis, trails=1):
     #samples = Draw_Stack(MHI, W50, z, ra, dec)
     H0 = 70 #u.km/s / Mpc
     DC = co_dist(z)
-    D_beam = phys_size((beam/60.)*numpy.pi/180.,z)
+    CHORD_beam = 4
+    D_beam = phys_size((CHORD_beam/60.)*numpy.pi/180.,z)
     # calculate how number of sources in beam 
     N = N_exp(DC,z,[np.log10(MHI)],[np.log10(W50)],D_beam/2,N_rands=10000)
     #print("N is ", N)
