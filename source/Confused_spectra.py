@@ -82,7 +82,7 @@ def Draw_confused(W50, z, R):
     W50_draw = W50s[mask]
     delta_z = (1+z)*H_z*beta[mask]/(c.c.to_value(u.km/u.s))
     z_draw = z + delta_z
-    return MHI_draw, W50_draw, z_draw, kappa[mask]
+    return MHI_draw, W50_draw, z_draw, kappa[mask], beta[mask]
 
 def check_average(MHI, W50, z, trials=1000):
     H0 = 70 #u.km/s / Mpc
@@ -124,16 +124,23 @@ def plot_clustering(n, R, L):
     plt.ylabel('log(beta/Mpc)')
     plt.show()
 
+def beam_weight(r, FWHM):
+    sigma = FWHM / (2*np.sqrt(2*np.log(2)))
+    return np.exp(-1 * r**2 / (2*sigma**2)) 
+
 def combined_spectra(MHI, W50, z, ra, dec, RMS_Jy, faxis, trails=1):
     #samples = Draw_Stack(MHI, W50, z, ra, dec)
     H0 = 70 #u.km/s / Mpc
     DC = co_dist(z)
     CHORD_beam = 4
     D_beam = phys_size((CHORD_beam/60.)*numpy.pi/180.,z)
+    #print("D_beam is ", D_beam)
+    #print("radius is ", D_beam/2)
     # calculate how number of sources in beam 
     N = N_exp(DC,z,[np.log10(MHI)],[np.log10(W50)],D_beam/2,N_rands=10000)
     #print("N is ", N)
-    MHI_draw, W50_draw, z_draw, kappa = Draw_confused(W50, z, D_beam/2)
+    MHI_draw, W50_draw, z_draw, kappa, beta = Draw_confused(W50, z, D_beam)
+    beam_response = beam_weight(r=kappa, FWHM=D_beam)
     f_array = []
     Sf_array = []
     M_sum=0
@@ -143,20 +150,7 @@ def combined_spectra(MHI, W50, z, ra, dec, RMS_Jy, faxis, trails=1):
         M_sum += MHI_draw[i]
         SNR_int, f, Sf, S_int = Generate_Spectra(MHI_draw[i], W50_draw[i], z_draw[i], RMS_Jy, faxis=faxis)
         f_array.append(f)
-        Sf_array.append(Sf)
-        # if np.abs(np.log10(MHI) - np.log10(get_MHI_freq(f, Sf, z=z))) > 3:
-        #     plt.figure()
-        #     plt.plot(f, Sf)
-        #     plt.show()
-        #     print("MHI is ", MHI)
-        #     print("W50 is ", W50)
-        #     print("z is ", z)
-        #     print("RMS_Jy is ", RMS_Jy)
-        #     print("MHI from catalog is ", np.log10(MHI))
-        #     print("MHI from integral is ", np.log10(get_MHI_freq(f, Sf, z=z)))
-        #plt.plot(f, Sf)
-    #plt.show()
-    #print("combined spectra Msum is ", np.log10(M_sum))
+        Sf_array.append(Sf*beam_response[i])
     return f_array, Sf_array
 
 def Draw_Stack(MHI, W50, z, ra, dec, trails=1):

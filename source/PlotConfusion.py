@@ -629,13 +629,14 @@ def compare_H0_Hz():
 
 def phi_confusion():
     bins = np.arange(4.9, 12.2, 0.1)
+    print("bins are ", bins)
     stats_HIMF = np.load('/Users/akankshabij/Documents/PhD/CANFAR/phi_counts.npy')
     stats_confused = np.load('/Users/akankshabij/Documents/PhD/CANFAR/phi_counts_confusion.npy')
+    #stats_confused = np.load('/Users/akankshabij/Documents/PhD/CANFAR/phi_counts_confusion_SNR10.npy')
 
     phi_true = np.array(stats_HIMF[0])     
     counts_true = np.asarray(stats_HIMF[1])
     phi_conf = np.array(stats_confused[0])
-    print(phi_conf[0])
     counts_conf = np.array(stats_confused[1])
 
     bad = np.median(counts_true, axis=0) < 10            # shape (n_bins,)
@@ -647,10 +648,16 @@ def phi_confusion():
     remove0 = phi_conf==0
     phi_conf[remove0]=np.nan
 
+    counts_mean = np.nanmean(counts_true, axis=0)
+    counts_std = np.nanstd(counts_true, axis=0)
     phi_16, phi_med, phi_84 = np.nanpercentile(phi_true, [16, 50, 84], axis=0)
     conf_16, conf_med, conf_84 = np.nanpercentile(phi_conf, [16, 50, 84], axis=0)
-    
+    conf_mean = np.nanmean(phi_conf, axis=0)
+    counts_conf_mean = np.nanmean(counts_conf, axis=0)
+    counts_conf_std = np.nanmean(counts_std, axis=0)
+
     mid_bins = 0.5*(bins[1:] + bins[:-1])
+    print("mid_bins are ", mid_bins)
     JonesHIMF = HIMF_Jones2018(MHI=MHI_grid)
 
     print("shape is ", phi_conf.shape)
@@ -660,11 +667,22 @@ def phi_confusion():
     plt.subplots_adjust(hspace=0)
     axs[0].fill_between(mid_bins, phi_16, phi_84, alpha=0.3, color='gray')
     axs[0].plot(np.log10(MHI_grid), JonesHIMF, label='Jones+2018', color='gray', linewidth=1, linestyle='--')
-    axs[0].errorbar(mid_bins, conf_med, yerr=[conf_16, conf_84],
-        fmt='.', ecolor='gray', capsize=3, elinewidth=1, markeredgewidth=0.3, color='red', label='with confusion')
+    axs[0].errorbar(mid_bins, conf_med, yerr=[conf_med - conf_16, conf_84 - conf_med],
+                    fmt='.', color='red', ecolor='gray', capsize=3,label='median with confusion')
+    axs[0].errorbar(mid_bins, conf_mean, yerr=[conf_med - conf_16, conf_84 - conf_med],
+                    fmt='.', color='red', ecolor='gray', capsize=3,label='mean with confusion')
     axs[0].set_yscale('log')
     axs[0].set_xlim(10,11)
     axs[0].set_ylim(10**(-7.5), 10**(-2.5))
+
+    axs[1].stairs(counts_mean, bins, color='black', label='without confusion')
+    axs[1].stairs(counts_mean + counts_std, bins, baseline=np.clip(counts_mean - counts_std, 0.1, None),
+              fill=True, color='gray', alpha=0.3)
+    axs[1].errorbar(mid_bins, counts_conf_mean, yerr=counts_conf_std, fmt='.', color='red', ecolor='gray', capsize=3,
+                label='with confusion')
+    axs[1].set_yscale('log')
+    axs[1].set_xlim(10,11)
+    plt.legend()
     plt.show()
 
 def plot_Mlim_Mstack():

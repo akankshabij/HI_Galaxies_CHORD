@@ -277,6 +277,8 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                         SNR_confusion[j], _ = SNRint(f, final_spectra, z[j], W50[j], MHI[j], RMS_Jy[j], check=False)
                         MHI_confusion[j] = get_MHI_freq(f, final_spectra, z=z[j])
                         MHI_error[j] = (MHI_confusion[j]-MHI[j])/MHI[j]
+                        #print("MHI confusion", np.log10(MHI_confusion[j]))
+                        #print("MHI ", np.log10(MHI[j]))
                         #print("Error is ", np.abs((MHI_confusion[j])-MHI[j])/MHI[j])
                         #print("SNR before confusion", SNR_spectra[j])
                         #print("SNR after confusion", SNR_confusion[j])
@@ -397,9 +399,10 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                     plt.ylabel('fractional MHI error')
                     plt.yscale('log')
                     plt.legend()
-                    plt.savefig("MHI_err_medianmean_5yr_radius_log_100_Hz.png")
-                    plt.close()
                     #plt.show()
+                    plt.savefig("MHI_err_medianmean_5yr_Beamweighted_log_Hz_trial50.png")
+                    plt.close()
+                    
 
                     plt.figure(figsize=[6,5], dpi=300)
                     plt.plot(centres[use], mean[use], color='black', label='mean')
@@ -411,7 +414,8 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                     plt.xlabel('Redshift z')
                     plt.ylabel('fractional MHI error')
                     plt.legend()
-                    plt.savefig("MHI_err_medianmean_5yr_radius_100_Hz.png")
+                    #plt.show()
+                    plt.savefig("MHI_err_medianmean_5yr_Beamweighted_Hz_trial50.png")
                     plt.close()
 
                     # plt.figure(figsize=[6,5], dpi=300)
@@ -444,45 +448,45 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                     # plt.savefig("MHI_err_median_5yr_radius_50_H0.png")
                     #plt.show()
 
-                plt.figure()
-                grid = np.logspace(5,11.5,100000)
-                HIMF = schechter_fit_lg(grid, phi_s=phi_s, M_s=M_s, alpha=alpha)
-                plt.plot(np.log10(grid), HIMF)
-                plt.plot(np.log10(grid), HIMF_Jones2018(MHI=grid), color='black', linestyle='--')
-                phi[i][Counts[i] < 10] = np.nan
-                #phi_confusion[i][Counts_confusion[i] < 10] = np.nan
-                #print("phi is ", phi[i])
-                #print("Counts is ", Counts[i])
-                plt.scatter(bin_centers, phi[i], label='spectra without confusion', s=6)
-                #plt.scatter(bin_centers, phi_confusion[i], color='red', label='spectra with confusion', s=6)
-                plt.ylabel('$\phi(M_{HI})h_{70}^{-3}$[Mpc$^{-3}$ dex$^{-1}$]')
-                plt.xlabel('log($M_{HI}h^{2}_{70}/M_{\odot}$)')
-                #plt.xlim(10.3,11.3)
-                plt.yscale('log')
-                plt.legend()
-                plt.title('5 year obs, sigma=4, sigma_cut=6, Mass correct')
-                plt.show()
-                plt.savefig('Plots/HIMF_check_confusion.png')
-                plt.close()
+                # plt.figure()
+                # grid = np.logspace(5,11.5,100000)
+                # HIMF = schechter_fit_lg(grid, phi_s=phi_s, M_s=M_s, alpha=alpha)
+                # plt.plot(np.log10(grid), HIMF)
+                # plt.plot(np.log10(grid), HIMF_Jones2018(MHI=grid), color='black', linestyle='--')
+                # phi[i][Counts[i] < 10] = np.nan
+                # #phi_confusion[i][Counts_confusion[i] < 10] = np.nan
+                # #print("phi is ", phi[i])
+                # #print("Counts is ", Counts[i])
+                # plt.scatter(bin_centers, phi[i], label='spectra without confusion', s=6)
+                # #plt.scatter(bin_centers, phi_confusion[i], color='red', label='spectra with confusion', s=6)
+                # plt.ylabel('$\phi(M_{HI})h_{70}^{-3}$[Mpc$^{-3}$ dex$^{-1}$]')
+                # plt.xlabel('log($M_{HI}h^{2}_{70}/M_{\odot}$)')
+                # #plt.xlim(10.3,11.3)
+                # plt.yscale('log')
+                # plt.legend()
+                # plt.title('5 year obs, sigma=4, sigma_cut=6, Mass correct')
+                # plt.show()
+                # plt.savefig('Plots/HIMF_check_confusion.png')
+                # plt.close()
 
-                plt.figure()
-                plt.step(bin_centers, Counts[0])
-                plt.yscale('log')
-                plt.show()
-                plt.close()
+                # plt.figure()
+                # plt.step(bin_centers, Counts[0])
+                # plt.yscale('log')
+                # plt.show()
+                # plt.close()
             
             end = time.time()
             print("Runtime is ", end-start, flush=True)
 
-            np.save(f'phi_counts_1HIMF_SNR10.npy', np.asarray([phi, Counts]))
-            np.save(f'phi_counts_confusion_SNR10.npy', np.asarray([phi_confusion, Counts_confusion]))
+            #np.save(f'phi_counts_1HIMF_SNR10.npy', np.asarray([phi, Counts]))
+            #np.save(f'phi_counts_confusion_SNR10.npy', np.asarray([phi_confusion, Counts_confusion]))
 
     #if rank==0: 
 
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=10, zmin=0.25, zmax=0.6, dec1=20, dec2=80, FluxCut=1, sigma=5, sigma_cut=10, confusionCorrect=False,
-                             obs_year=5, Spectra=True, Plot=False, save=False, chooseHIMF=False, minW50=25, confusion=True)
+    MonteCarlo_HIMF_parallel(trials=50, zmin=0, zmax=0.6, dec1=20, dec2=80, FluxCut=1, sigma=6, sigma_cut=6, confusionCorrect=False,
+                             obs_year=5, Spectra=True, Plot=True, save=False, chooseHIMF=False, minW50=25, confusion=True)
     
     
