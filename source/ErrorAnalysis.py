@@ -479,7 +479,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
             print("Runtime is ", end-start, flush=True)
 
             np.save(f'phi_counts_1HIMF.npy', np.asarray([phi, Counts]))
-            np.save(f'phi_counts_confusion.npy', np.asarray([phi_confusion, Counts_confusion]))
+            np.save(f'phi_counts_beamweighted_confusion.npy', np.asarray([phi_confusion, Counts_confusion]))
 
     #if rank==0: 
 
