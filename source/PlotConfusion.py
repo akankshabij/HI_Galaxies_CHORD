@@ -654,7 +654,7 @@ def phi_confusion():
     conf_16, conf_med, conf_84 = np.nanpercentile(phi_conf, [16, 50, 84], axis=0)
     conf_mean = np.nanmean(phi_conf, axis=0)
     counts_conf_mean = np.nanmean(counts_conf, axis=0)
-    counts_conf_std = np.nanmean(counts_std, axis=0)
+    counts_conf_std = np.nanstd(counts_conf, axis=0)
 
     mid_bins = 0.5*(bins[1:] + bins[:-1])
     print("mid_bins are ", mid_bins)
@@ -666,14 +666,14 @@ def phi_confusion():
     fig, axs = plt.subplots(2, 1, figsize=(5.5, 7.3), dpi=300, sharex=True)#, gridspec_kw={'height_ratios': [1, 1, 0.4]})
     plt.subplots_adjust(hspace=0)
     axs[0].fill_between(mid_bins, phi_16, phi_84, alpha=0.3, color='gray')
+    axs[0].scatter(mid_bins, phi_med, s=4, color='black', label='without confusion')
     axs[0].plot(np.log10(MHI_grid), JonesHIMF, label='Jones+2018', color='gray', linewidth=1, linestyle='--')
     axs[0].errorbar(mid_bins, conf_med, yerr=[conf_med - conf_16, conf_84 - conf_med],
                     fmt='.', color='red', ecolor='gray', capsize=3,label='median with confusion')
-    axs[0].errorbar(mid_bins, conf_mean, yerr=[conf_med - conf_16, conf_84 - conf_med],
-                    fmt='.', color='red', ecolor='gray', capsize=3,label='mean with confusion')
     axs[0].set_yscale('log')
     axs[0].set_xlim(10,11)
     axs[0].set_ylim(10**(-7.5), 10**(-2.5))
+    axs[0].legend()
 
     axs[1].stairs(counts_mean, bins, color='black', label='without confusion')
     axs[1].stairs(counts_mean + counts_std, bins, baseline=np.clip(counts_mean - counts_std, 0.1, None),
@@ -682,8 +682,11 @@ def phi_confusion():
                 label='with confusion')
     axs[1].set_yscale('log')
     axs[1].set_xlim(10,11)
-    plt.legend()
-    plt.show()
+    axs[1].legend()
+    axs[0].set_ylabel('$\phi(M_{HI})h_{70}^{-3}$[Mpc$^{-3}$ dex$^{-1}$]')
+    axs[1].set_ylabel('Counts')
+    axs[1].set_xlabel('log($M_{HI}h^{2}_{70}/M_{\odot}$)')
+    plt.savefig('HIMF_confusion.pdf')
 
 def plot_Mlim_Mstack():
     Mstack_Jones = np.load('../../stacking_OG/HI_stack_confusion/code/Mstack_Jones.npy')

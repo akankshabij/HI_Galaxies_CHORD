@@ -327,7 +327,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
         local_phi, _ = np.histogram(np.log10(MHI[mask_spectra]), bins=bins, weights=1/Vmax)
         local_phiConfusion, _ = np.histogram(np.log10(MHI_confusion[mask]), bins=bins, weights=1/Vmax_confusion)
         local_Counts, _ = np.histogram(np.log10(MHI[mask_spectra]), bins=bins)
-        local_Counts_conf, _ = np.histogram(np.log10(MHI[mask]), bins=bins)
+        local_Counts_conf, _ = np.histogram(np.log10(MHI_confusion[mask]), bins=bins)
         local_zCounts, _ = np.histogram(z[mask], bins=z_bins)
 
         global_phi_sum = comm.reduce(local_phi,op=MPI.SUM,root=0)
@@ -478,15 +478,15 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
             end = time.time()
             print("Runtime is ", end-start, flush=True)
 
-            #np.save(f'phi_counts_1HIMF_SNR10.npy', np.asarray([phi, Counts]))
-            #np.save(f'phi_counts_confusion_SNR10.npy', np.asarray([phi_confusion, Counts_confusion]))
+            np.save(f'phi_counts_1HIMF.npy', np.asarray([phi, Counts]))
+            np.save(f'phi_counts_confusion.npy', np.asarray([phi_confusion, Counts_confusion]))
 
     #if rank==0: 
 
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=50, zmin=0, zmax=0.6, dec1=20, dec2=80, FluxCut=1, sigma=8, sigma_cut=10, confusionCorrect=False,
-                             obs_year=5, Spectra=True, Plot=True, save=False, chooseHIMF=False, minW50=25, confusion=True)
+    MonteCarlo_HIMF_parallel(trials=100, zmin=0.25, zmax=0.6, dec1=20, dec2=80, FluxCut=1, sigma=4, sigma_cut=6, confusionCorrect=False,
+                             obs_year=5, Spectra=True, Plot=False, save=False, chooseHIMF=False, minW50=25, confusion=True)
     
     
