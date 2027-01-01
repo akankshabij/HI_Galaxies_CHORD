@@ -386,7 +386,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                     use = count > 10
                     #use = count > 1
 
-                    np.save("Merr_stats_Beamweighted_50.npy", np.asarray([centres, mean, median, std, count, p5, p16, p84, p95]))
+                    np.save("Merr_stats_Beamweighted_50_SNR10.npy", np.asarray([centres, mean, median, std, count, p5, p16, p84, p95]))
 
                     plt.figure(figsize=[6,5], dpi=300)
                     plt.plot(centres[use], mean[use], color='blue', label='mean', linestyle='--')
@@ -400,7 +400,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                     plt.yscale('log')
                     plt.legend()
                     #plt.show()
-                    plt.savefig("MHI_err_medianmean_5yr_Beamweighted_log_Hz_trial50.png")
+                    plt.savefig("MHI_err_medianmean_5yr_Beamweighted_log_Hz_trial50_SNR10.png")
                     plt.close()
                     
 
@@ -415,7 +415,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
                     plt.ylabel('fractional MHI error')
                     plt.legend()
                     #plt.show()
-                    plt.savefig("MHI_err_medianmean_5yr_Beamweighted_Hz_trial50.png")
+                    plt.savefig("MHI_err_medianmean_5yr_Beamweighted_Hz_trial50_SNR10.png")
                     plt.close()
 
                     # plt.figure(figsize=[6,5], dpi=300)
@@ -486,7 +486,7 @@ def MonteCarlo_HIMF_parallel(zmax=0.1, dec1=20, dec2=80, trials=1000, zmin=0, si
 
 if __name__ == "__main__":
     #MonteCarlo_HIMF_parallel(trials=1001, zmin=0.0011, zmax=1, dec1=20, dec2=50, obs_year=1, Spectra=True, Plot=False)
-    MonteCarlo_HIMF_parallel(trials=50, zmin=0, zmax=0.6, dec1=20, dec2=80, FluxCut=1, sigma=6, sigma_cut=6, confusionCorrect=False,
+    MonteCarlo_HIMF_parallel(trials=50, zmin=0, zmax=0.6, dec1=20, dec2=80, FluxCut=1, sigma=8, sigma_cut=10, confusionCorrect=False,
                              obs_year=5, Spectra=True, Plot=True, save=False, chooseHIMF=False, minW50=25, confusion=True)
     
     
